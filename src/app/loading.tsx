@@ -2,9 +2,10 @@ export default function Loading() {
   return (
     <div style={{ minHeight: "100vh", background: "#ffffff" }}>
       <div
+        className="container"
         style={{
-          background: "linear-gradient(180deg, #2c9b43 0%, #238839 100%)",
-          padding: "2.25rem 0 2.1rem",
+          paddingTop: "1.4rem",
+          paddingBottom: "0.75rem",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -12,71 +13,82 @@ export default function Loading() {
       >
         <div
           style={{
-            width: 82,
-            height: 82,
+            width: "100%",
+            display: "flex",
+            justifyContent: "flex-end",
+            marginBottom: "0.35rem",
+          }}
+        >
+          <div
+            style={{
+              width: 24,
+              height: 24,
+              borderRadius: "50%",
+              background: "#f1f2f5",
+            }}
+          />
+        </div>
+        <div
+          style={{
+            width: 86,
+            height: 86,
             borderRadius: "50%",
-            background: "rgba(255,255,255,0.22)",
+            background: "#f1f2f5",
           }}
         />
         <div
           style={{
-            marginTop: "0.75rem",
+            marginTop: "0.85rem",
             width: 140,
             height: 18,
             borderRadius: 6,
-            background: "rgba(255,255,255,0.25)",
+            background: "#f1f2f5",
           }}
         />
         <div
           style={{
-            marginTop: "0.38rem",
-            width: 110,
+            marginTop: "0.4rem",
+            width: 112,
             height: 12,
             borderRadius: 5,
-            background: "rgba(255,255,255,0.18)",
+            background: "#f5f6f8",
           }}
         />
         <div
           style={{
-            marginTop: "1.35rem",
-            width: "min(540px, calc(100% - 2rem))",
-            height: 44,
-            borderRadius: 999,
-            background: "rgba(255,255,255,0.94)",
+            marginTop: "1.55rem",
+            marginBottom: "1.55rem",
+            width: 180,
+            height: 1,
+            background: "#eef0f3",
           }}
         />
       </div>
-      <div className="container" style={{ paddingTop: "1.95rem" }}>
+      <div className="container">
         <div className="ref-listing-grid">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              style={{
-                borderRadius: 16,
-                border: "1px solid #eef0f3",
-                padding: "0.45rem 0.45rem 0.72rem",
-              }}
-            >
+            <div key={i}>
               <div
                 style={{
                   aspectRatio: "1 / 1.12",
-                  borderRadius: 12,
-                  background: "#f2f3f6",
+                  borderRadius: 14,
+                  background: "#f3f4f6",
+                  border: "1px solid rgba(20, 20, 26, 0.06)",
                 }}
               />
               <div
                 style={{
-                  marginTop: "0.6rem",
-                  height: 12,
-                  width: "74%",
+                  marginTop: "0.68rem",
+                  height: 13,
+                  width: "76%",
                   borderRadius: 5,
                   background: "#f2f3f6",
                 }}
               />
               <div
                 style={{
-                  marginTop: "0.3rem",
-                  height: 12,
+                  marginTop: "0.34rem",
+                  height: 13,
                   width: "46%",
                   borderRadius: 5,
                   background: "#f5f6f8",

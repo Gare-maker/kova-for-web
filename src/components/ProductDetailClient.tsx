@@ -61,12 +61,23 @@ export function ProductDetailClient({
   }, [product.id]);
 
   const q = searchParams.get("q");
+  const fromSearch = searchParams.get("from") === "search";
   const vendorBasePath =
     vendor.username.toLowerCase() === "zarablue"
       ? "/"
       : `/store/${encodeURIComponent(vendor.username)}`;
-  const backHref = q
-    ? `${vendorBasePath}?q=${encodeURIComponent(q)}`
+  const backHref = fromSearch
+    ? `/search${
+        q
+          ? `?q=${encodeURIComponent(q)}${
+              vendorBasePath !== "/"
+                ? `&store=${encodeURIComponent(vendor.username)}`
+                : ""
+            }`
+          : vendorBasePath !== "/"
+          ? `?store=${encodeURIComponent(vendor.username)}`
+          : ""
+      }`
     : vendorBasePath;
 
   useEffect(() => {
@@ -78,11 +89,13 @@ export function ProductDetailClient({
       typeof window !== "undefined" &&
       window.history.length > 1 &&
       document.referrer &&
-      new URL(document.referrer).origin === window.location.origin &&
-      new URL(document.referrer).pathname === vendorBasePath
+      new URL(document.referrer).origin === window.location.origin
     ) {
-      e.preventDefault();
-      router.back();
+      const refPath = new URL(document.referrer).pathname;
+      if (refPath === vendorBasePath || refPath === "/search") {
+        e.preventDefault();
+        router.back();
+      }
     }
   };
 
@@ -101,7 +114,7 @@ export function ProductDetailClient({
             className="kova-subbar__left"
           >
             <ArrowLeft size={15} />
-            Back to Showroom
+            {fromSearch ? "Back to Search" : "Back to Showroom"}
           </Link>
         </div>
       </div>
