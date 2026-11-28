@@ -1,10 +1,10 @@
 export default function Loading() {
   return (
-    <div style={{ minHeight: "100vh", background: "#ffffff" }}>
+    <div style={{ minHeight: "100vh", background: "#fafaf8" }}>
       <div
         className="container"
         style={{
-          paddingTop: "1.4rem",
+          paddingTop: "2.35rem",
           paddingBottom: "0.75rem",
           display: "flex",
           flexDirection: "column",
@@ -16,51 +16,51 @@ export default function Loading() {
             width: "100%",
             display: "flex",
             justifyContent: "flex-end",
-            marginBottom: "0.35rem",
+            marginBottom: "1.1rem",
           }}
         >
           <div
             style={{
-              width: 24,
-              height: 24,
+              width: 26,
+              height: 26,
               borderRadius: "50%",
-              background: "#f1f2f5",
+              background: "#ebede9",
             }}
           />
         </div>
         <div
           style={{
-            width: 86,
-            height: 86,
+            width: 96,
+            height: 96,
             borderRadius: "50%",
-            background: "#f1f2f5",
+            background: "#ebede9",
           }}
         />
         <div
           style={{
-            marginTop: "0.85rem",
-            width: 140,
-            height: 18,
-            borderRadius: 6,
-            background: "#f1f2f5",
+            marginTop: "1rem",
+            width: 148,
+            height: 20,
+            borderRadius: 7,
+            background: "#ebede9",
           }}
         />
         <div
           style={{
-            marginTop: "0.4rem",
-            width: 112,
-            height: 12,
+            marginTop: "0.42rem",
+            width: 118,
+            height: 13,
             borderRadius: 5,
-            background: "#f5f6f8",
+            background: "#f1f3ef",
           }}
         />
         <div
           style={{
-            marginTop: "1.55rem",
-            marginBottom: "1.55rem",
-            width: 180,
+            marginTop: "1.9rem",
+            marginBottom: "2.1rem",
+            width: 190,
             height: 1,
-            background: "#eef0f3",
+            background: "#e3e7e3",
           }}
         />
       </div>
@@ -71,27 +71,27 @@ export default function Loading() {
               <div
                 style={{
                   aspectRatio: "1 / 1.12",
-                  borderRadius: 14,
-                  background: "#f3f4f6",
-                  border: "1px solid rgba(20, 20, 26, 0.06)",
+                  borderRadius: 18,
+                  background: "#eef0ec",
+                  border: "1px solid rgba(28, 33, 32, 0.06)",
                 }}
               />
               <div
                 style={{
-                  marginTop: "0.68rem",
+                  marginTop: "0.82rem",
                   height: 13,
                   width: "76%",
                   borderRadius: 5,
-                  background: "#f2f3f6",
+                  background: "#ebede9",
                 }}
               />
               <div
                 style={{
-                  marginTop: "0.34rem",
+                  marginTop: "0.38rem",
                   height: 13,
                   width: "46%",
                   borderRadius: 5,
-                  background: "#f5f6f8",
+                  background: "#f1f3ef",
                 }}
               />
             </div>

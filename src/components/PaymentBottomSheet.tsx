@@ -14,9 +14,10 @@ import {
   ShieldCheck,
   MapPin,
   Mail,
+  ArrowLeft,
 } from "lucide-react";
 import type { Product, Vendor, Order, PaymentCategory } from "@/lib/types";
-import { formatNaira } from "@/lib/format";
+import { formatNaira, formatBusinessName } from "@/lib/format";
 
 interface PaymentBottomSheetProps {
   open: boolean;
@@ -34,6 +35,7 @@ export function PaymentBottomSheet({
   maxQuantity,
 }: PaymentBottomSheetProps) {
   const router = useRouter();
+  const displayName = formatBusinessName(vendor.fullName);
   const isProperty =
     product.category.toLowerCase().includes("propert") ||
     product.category.toLowerCase().includes("apartment");
@@ -49,11 +51,12 @@ export function PaymentBottomSheet({
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [location, setLocation] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [notes, setNotes] = useState("");
 
-  const [step, setStep] = useState<"form" | "paystack" | "verifying">("form");
+  const [step, setStep] = useState<"form" | "review" | "paystack" | "verifying">(
+    "form"
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingOrder, setPendingOrder] = useState<Order | null>(null);
@@ -120,7 +123,8 @@ export function PaymentBottomSheet({
       ? "Property Inspection Fee"
       : "Property Agent Fee";
 
-  const handleSubmitForm = async (e: React.FormEvent) => {
+  // Step 1 -> Step 2: Validate inputs & move to Order Summary Review
+  const handleContinueToReview = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -128,19 +132,25 @@ export function PaymentBottomSheet({
       !fullName.trim() ||
       !email.trim() ||
       !phone.trim() ||
-      !location.trim()
+      !deliveryAddress.trim()
     ) {
       setError(
-        "Please fill in your full name, email address, phone number, and location."
+        "Please enter your full name, email address, phone number, and delivery address."
       );
       return;
     }
 
-    if (paymentMode === "product" && !deliveryAddress.trim()) {
-      setError("Please enter your delivery address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("Please enter a valid email address.");
       return;
     }
 
+    setStep("review");
+  };
+
+  // Step 2 -> Step 3: Proceed to Paystack payment gateway
+  const handleProceedToPaystack = async () => {
+    setError(null);
     setLoading(true);
     try {
       const res = await fetch("/api/payments/initialize", {
@@ -154,9 +164,7 @@ export function PaymentBottomSheet({
             name: fullName.trim(),
             email: email.trim(),
             phone: phone.trim(),
-            location: location.trim(),
-            currentLocation: location.trim(),
-            deliveryAddress: deliveryAddress.trim() || location.trim(),
+            deliveryAddress: deliveryAddress.trim(),
             deliveryNotes: notes.trim() || undefined,
           },
         }),
@@ -213,6 +221,15 @@ export function PaymentBottomSheet({
     }
   };
 
+  const headerTitle =
+    step === "form"
+      ? "Enter Payment Details"
+      : step === "review"
+      ? "Review Your Order"
+      : step === "paystack"
+      ? "Paystack Secure Payment"
+      : "Confirming Payment";
+
   return (
     <div
       className="kova-sheet-backdrop"
@@ -228,17 +245,29 @@ export function PaymentBottomSheet({
 
         {/* Sheet Header */}
         <div className="kova-sheet__header">
-          <div>
-            <h2 id="kova-payment-sheet-title" className="kova-sheet__title">
-              {step === "form"
-                ? "Complete Payment"
-                : step === "paystack"
-                ? "Paystack Secure Payment"
-                : "Confirming Payment"}
-            </h2>
-            <p className="kova-sheet__sub">
-              {vendor.fullName} · {paymentLabel}
-            </p>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
+            {(step === "review" || step === "paystack") && (
+              <button
+                type="button"
+                className="kova-sheet__back"
+                onClick={() => {
+                  setError(null);
+                  setStep(step === "paystack" ? "review" : "form");
+                }}
+                disabled={loading}
+                aria-label="Go back"
+              >
+                <ArrowLeft size={16} />
+              </button>
+            )}
+            <div>
+              <h2 id="kova-payment-sheet-title" className="kova-sheet__title">
+                {headerTitle}
+              </h2>
+              <p className="kova-sheet__sub">
+                {displayName} · {paymentLabel}
+              </p>
+            </div>
           </div>
 
           {step !== "verifying" && (
@@ -255,25 +284,6 @@ export function PaymentBottomSheet({
         </div>
 
         <div className="kova-sheet__body">
-          {/* Compact Item Summary Strip */}
-          <div className="kova-sheet-item">
-            <img
-              src={product.images[0] || "/listings/smartphone.jpg"}
-              alt={product.name}
-              className="kova-sheet-item__img"
-            />
-            <div className="kova-sheet-item__info">
-              <div className="kova-sheet-item__name">{product.name}</div>
-              <div className="kova-sheet-item__meta">
-                {formatNaira(activeUnitPrice)}
-                {paymentMode === "product" ? ` × ${activeQty}` : ` · ${paymentLabel}`}
-              </div>
-            </div>
-            <div className="kova-sheet-item__total">
-              {formatNaira(totalPayable)}
-            </div>
-          </div>
-
           {error && (
             <div className="kova-sheet-error" role="alert">
               <AlertCircle size={14} />
@@ -282,185 +292,270 @@ export function PaymentBottomSheet({
           )}
 
           {step === "form" && (
-            <form id="kova-sheet-form" onSubmit={handleSubmitForm}>
-              {/* Property Fee Selector OR Product Quantity Stepper */}
-              {isProperty ? (
-                <div className="kova-sheet-fee-row">
-                  <button
-                    type="button"
-                    className={`kova-sheet-choice ${
-                      paymentMode === "property" && propertyFeeType === "inspection"
-                        ? "kova-sheet-choice--active"
-                        : ""
-                    }`}
-                    onClick={() => {
-                      setPaymentMode("property");
-                      setPropertyFeeType("inspection");
-                    }}
-                  >
-                    <span>Inspection Fee</span>
-                    <strong>{formatNaira(inspectionAmount)}</strong>
-                  </button>
-                  <button
-                    type="button"
-                    className={`kova-sheet-choice ${
-                      paymentMode === "property" && propertyFeeType === "agent"
-                        ? "kova-sheet-choice--active"
-                        : ""
-                    }`}
-                    onClick={() => {
-                      setPaymentMode("property");
-                      setPropertyFeeType("agent");
-                    }}
-                  >
-                    <span>Agent Fee</span>
-                    <strong>{formatNaira(agentAmount)}</strong>
-                  </button>
-                  <button
-                    type="button"
-                    className={`kova-sheet-choice ${
-                      paymentMode === "product" ? "kova-sheet-choice--active" : ""
-                    }`}
-                    onClick={() => setPaymentMode("product")}
-                  >
-                    <span>Full Amount</span>
-                    <strong>{formatNaira(product.price)}</strong>
-                  </button>
+            <>
+              {/* Compact Item Strip */}
+              <div className="kova-sheet-item">
+                <img
+                  src={product.images[0] || "/listings/smartphone.jpg"}
+                  alt={product.name}
+                  className="kova-sheet-item__img"
+                />
+                <div className="kova-sheet-item__info">
+                  <div className="kova-sheet-item__name">{product.name}</div>
+                  <div className="kova-sheet-item__meta">
+                    {formatNaira(activeUnitPrice)}
+                    {paymentMode === "product"
+                      ? ` × ${activeQty}`
+                      : ` · ${paymentLabel}`}
+                  </div>
                 </div>
-              ) : (
-                <div className="kova-sheet-qty-row">
-                  <div>
-                    <div className="kova-sheet-qty-row__label">Quantity</div>
-                    <div className="kova-sheet-qty-row__sub">
-                      {safeMax} available
+                <div className="kova-sheet-item__total">
+                  {formatNaira(totalPayable)}
+                </div>
+              </div>
+
+              <form id="kova-sheet-form" onSubmit={handleContinueToReview}>
+                {isProperty ? (
+                  <div className="kova-sheet-fee-row">
+                    <button
+                      type="button"
+                      className={`kova-sheet-choice ${
+                        paymentMode === "property" &&
+                        propertyFeeType === "inspection"
+                          ? "kova-sheet-choice--active"
+                          : ""
+                      }`}
+                      onClick={() => {
+                        setPaymentMode("property");
+                        setPropertyFeeType("inspection");
+                      }}
+                    >
+                      <span>Inspection Fee</span>
+                      <strong>{formatNaira(inspectionAmount)}</strong>
+                    </button>
+                    <button
+                      type="button"
+                      className={`kova-sheet-choice ${
+                        paymentMode === "property" && propertyFeeType === "agent"
+                          ? "kova-sheet-choice--active"
+                          : ""
+                      }`}
+                      onClick={() => {
+                        setPaymentMode("property");
+                        setPropertyFeeType("agent");
+                      }}
+                    >
+                      <span>Agent Fee</span>
+                      <strong>{formatNaira(agentAmount)}</strong>
+                    </button>
+                    <button
+                      type="button"
+                      className={`kova-sheet-choice ${
+                        paymentMode === "product"
+                          ? "kova-sheet-choice--active"
+                          : ""
+                      }`}
+                      onClick={() => setPaymentMode("product")}
+                    >
+                      <span>Full Amount</span>
+                      <strong>{formatNaira(product.price)}</strong>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="kova-sheet-qty-row">
+                    <div>
+                      <div className="kova-sheet-qty-row__label">Quantity</div>
+                      <div className="kova-sheet-qty-row__sub">
+                        {formatNaira(product.price)} each · {safeMax} available
+                      </div>
+                    </div>
+                    <div className="kova-sheet-qty-ctrl">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                        disabled={quantity <= 1}
+                        aria-label="Decrease quantity"
+                      >
+                        <Minus size={13} />
+                      </button>
+                      <span>{quantity}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setQuantity((q) => Math.min(safeMax, q + 1))
+                        }
+                        disabled={quantity >= safeMax}
+                        aria-label="Increase quantity"
+                      >
+                        <Plus size={13} />
+                      </button>
                     </div>
                   </div>
-                  <div className="kova-sheet-qty-ctrl">
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      disabled={quantity <= 1}
-                      aria-label="Decrease quantity"
-                    >
-                      <Minus size={13} />
-                    </button>
-                    <span>{quantity}</span>
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => Math.min(safeMax, q + 1))}
-                      disabled={quantity >= safeMax}
-                      aria-label="Increase quantity"
-                    >
-                      <Plus size={13} />
-                    </button>
+                )}
+
+                <div className="form-group">
+                  <label className="form-label" htmlFor="sheet-full-name">
+                    Full Name *
+                  </label>
+                  <input
+                    id="sheet-full-name"
+                    className="form-input"
+                    placeholder="e.g. Chinedu Okeke"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    autoComplete="name"
+                    required
+                  />
+                </div>
+
+                <div className="form-row-two">
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="sheet-email">
+                      Email Address *
+                    </label>
+                    <input
+                      id="sheet-email"
+                      type="email"
+                      className="form-input"
+                      placeholder="you@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      autoComplete="email"
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="sheet-phone">
+                      Phone Number *
+                    </label>
+                    <input
+                      id="sheet-phone"
+                      type="tel"
+                      className="form-input"
+                      placeholder="e.g. 0803 456 7890"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      autoComplete="tel"
+                      required
+                    />
                   </div>
                 </div>
-              )}
-
-              <div className="form-group">
-                <label className="form-label" htmlFor="sheet-full-name">
-                  Full Name *
-                </label>
-                <input
-                  id="sheet-full-name"
-                  className="form-input"
-                  placeholder="e.g. Chinedu Okeke"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  autoComplete="name"
-                  required
-                />
-              </div>
-
-              <div className="form-row-two">
-                <div className="form-group">
-                  <label className="form-label" htmlFor="sheet-email">
-                    Email Address *
-                  </label>
-                  <input
-                    id="sheet-email"
-                    type="email"
-                    className="form-input"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
-                    required
-                  />
-                </div>
 
                 <div className="form-group">
-                  <label className="form-label" htmlFor="sheet-phone">
-                    Phone Number *
+                  <label className="form-label" htmlFor="sheet-address">
+                    Delivery Address *
+                  </label>
+                  <div className="kova-input-icon-wrap">
+                    <MapPin size={14} aria-hidden="true" />
+                    <input
+                      id="sheet-address"
+                      className="form-input kova-input-with-icon"
+                      placeholder="e.g. 14 Admiralty Way, Lekki Phase 1, Lagos"
+                      value={deliveryAddress}
+                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      autoComplete="street-address"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group" style={{ marginBottom: "0.2rem" }}>
+                  <label className="form-label" htmlFor="sheet-notes">
+                    Delivery Notes (Optional)
                   </label>
                   <input
-                    id="sheet-phone"
-                    type="tel"
+                    id="sheet-notes"
                     className="form-input"
-                    placeholder="e.g. 0803 456 7890"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    autoComplete="tel"
-                    required
+                    placeholder="e.g. Call me upon arrival or preferred option"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
                   />
+                </div>
+
+                <div className="kova-sheet-email-note">
+                  <Mail size={13} aria-hidden="true" />
+                  <span>
+                    No account needed. You&apos;ll review your order before
+                    payment and receive a PDF receipt by email.
+                  </span>
+                </div>
+              </form>
+            </>
+          )}
+
+          {/* Step 2: Clean Order Summary Review before Paystack */}
+          {step === "review" && (
+            <div className="kova-review-panel">
+              <div className="kova-review-section">
+                <div className="kova-review-heading">Order Summary</div>
+                <div className="kova-review-product">
+                  <img
+                    src={product.images[0] || "/listings/smartphone.jpg"}
+                    alt={product.name}
+                    className="kova-sheet-item__img"
+                  />
+                  <div className="kova-sheet-item__info">
+                    <div className="kova-sheet-item__name">{product.name}</div>
+                    <div className="kova-sheet-item__meta">
+                      {paymentMode === "product"
+                        ? `Qty ${activeQty} × ${formatNaira(activeUnitPrice)}`
+                        : `${paymentLabel} · Qty 1`}
+                    </div>
+                  </div>
+                  <div className="kova-sheet-item__total">
+                    {formatNaira(totalPayable)}
+                  </div>
+                </div>
+
+                <div className="kova-review-rows">
+                  <div className="kova-review-row">
+                    <span>Business</span>
+                    <strong>{displayName}</strong>
+                  </div>
+                  <div className="kova-review-row">
+                    <span>Unit Price</span>
+                    <strong>{formatNaira(activeUnitPrice)}</strong>
+                  </div>
+                  <div className="kova-review-row">
+                    <span>Quantity</span>
+                    <strong>{activeQty}</strong>
+                  </div>
+                  <div className="kova-review-row kova-review-row--total">
+                    <span>Total Amount</span>
+                    <strong>{formatNaira(totalPayable)}</strong>
+                  </div>
                 </div>
               </div>
 
-              <div className="form-group">
-                <label className="form-label" htmlFor="sheet-location">
-                  Location *
-                </label>
-                <div className="kova-input-icon-wrap">
-                  <MapPin size={14} aria-hidden="true" />
-                  <input
-                    id="sheet-location"
-                    className="form-input kova-input-with-icon"
-                    placeholder="e.g. Lekki, Lagos State"
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    required
-                  />
+              <div className="kova-review-section">
+                <div className="kova-review-heading">Delivery Details</div>
+                <div className="kova-review-rows">
+                  <div className="kova-review-row">
+                    <span>Full Name</span>
+                    <strong>{fullName.trim()}</strong>
+                  </div>
+                  <div className="kova-review-row">
+                    <span>Phone Number</span>
+                    <strong>{phone.trim()}</strong>
+                  </div>
+                  <div className="kova-review-row">
+                    <span>Email Address</span>
+                    <strong>{email.trim()}</strong>
+                  </div>
+                  <div className="kova-review-row">
+                    <span>Delivery Address</span>
+                    <strong>{deliveryAddress.trim()}</strong>
+                  </div>
+                  {notes.trim() && (
+                    <div className="kova-review-row">
+                      <span>Notes</span>
+                      <strong>{notes.trim()}</strong>
+                    </div>
+                  )}
                 </div>
               </div>
-
-              <div className="form-group">
-                <label className="form-label" htmlFor="sheet-address">
-                  {paymentMode === "product"
-                    ? "Delivery Address *"
-                    : "Street Address / Landmark (Optional)"}
-                </label>
-                <input
-                  id="sheet-address"
-                  className="form-input"
-                  placeholder="e.g. 14 Admiralty Way, Lekki Phase 1"
-                  value={deliveryAddress}
-                  onChange={(e) => setDeliveryAddress(e.target.value)}
-                  autoComplete="street-address"
-                  required={paymentMode === "product"}
-                />
-              </div>
-
-              <div className="form-group" style={{ marginBottom: "0.2rem" }}>
-                <label className="form-label" htmlFor="sheet-notes">
-                  Notes (Optional)
-                </label>
-                <input
-                  id="sheet-notes"
-                  className="form-input"
-                  placeholder="e.g. Call me upon arrival or preferred colour/length"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                />
-              </div>
-
-              <div className="kova-sheet-email-note">
-                <Mail size={13} aria-hidden="true" />
-                <span>
-                  No account needed. Your PDF receipt will be downloadable
-                  immediately and emailed to you automatically.
-                </span>
-              </div>
-            </form>
+            </div>
           )}
 
           {step === "paystack" && pendingOrder && (
@@ -479,8 +574,8 @@ export function PaymentBottomSheet({
 
               <div className="kova-sheet-paystack__buyer">
                 <strong>{pendingOrder.customer.name}</strong> ·{" "}
-                {pendingOrder.customer.email} ·{" "}
-                {pendingOrder.customer.currentLocation}
+                {pendingOrder.customer.phone} ·{" "}
+                {pendingOrder.customer.deliveryAddress}
               </div>
 
               <p className="kova-sheet-paystack__prompt">
@@ -533,20 +628,18 @@ export function PaymentBottomSheet({
         {/* Sticky Bottom Sheet Footer CTA */}
         {step !== "verifying" && (
           <div className="kova-sheet__footer">
-            {step === "form" ? (
+            {step === "form" && (
               <button
                 type="submit"
                 form="kova-sheet-form"
                 className="ref-make-payment-btn"
                 style={{ marginTop: 0 }}
-                disabled={loading}
               >
-                <Lock size={14} />
-                {loading
-                  ? "Connecting to Paystack..."
-                  : `Pay ${formatNaira(totalPayable)} Now`}
+                Pay {formatNaira(totalPayable)}
               </button>
-            ) : (
+            )}
+
+            {step === "review" && (
               <div className="kova-sheet__footer-row">
                 <button
                   type="button"
@@ -562,7 +655,33 @@ export function PaymentBottomSheet({
                 <button
                   type="button"
                   className="btn btn--brand"
-                  style={{ flex: 1 }}
+                  style={{ flex: 1, minHeight: "2.75rem", borderRadius: 12 }}
+                  onClick={handleProceedToPaystack}
+                  disabled={loading}
+                >
+                  <Lock size={14} />
+                  {loading ? "Connecting to Paystack..." : "Proceed to Payment"}
+                </button>
+              </div>
+            )}
+
+            {step === "paystack" && (
+              <div className="kova-sheet__footer-row">
+                <button
+                  type="button"
+                  className="btn btn--outline"
+                  onClick={() => {
+                    setStep("review");
+                    setError(null);
+                  }}
+                  disabled={loading}
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--brand"
+                  style={{ flex: 1, minHeight: "2.75rem", borderRadius: 12 }}
                   onClick={handleConfirmPayment}
                   disabled={loading}
                 >
@@ -581,4 +700,3 @@ export function PaymentBottomSheet({
     </div>
   );
 }
-

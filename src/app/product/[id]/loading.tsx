@@ -4,24 +4,25 @@ export default function ProductLoading() {
       <div className="ref-detail-shell">
         <div
           style={{
-            height: 360,
-            borderRadius: 18,
-            background: "#f1f2f5",
+            aspectRatio: "1 / 1.04",
+            borderRadius: 22,
+            background: "#eef0ec",
           }}
         />
         <div
           style={{
-            padding: "1.5rem",
-            borderRadius: 18,
-            border: "1px solid #eef0f3",
+            padding: "1.75rem",
+            borderRadius: 22,
+            background: "#ffffff",
+            border: "1px solid rgba(28, 33, 32, 0.07)",
             display: "grid",
-            gap: "0.9rem",
+            gap: "0.95rem",
           }}
         >
-          <div style={{ height: 24, width: "65%", background: "#f1f2f5", borderRadius: 8 }} />
-          <div style={{ height: 16, width: "45%", background: "#f1f2f5", borderRadius: 8 }} />
-          <div style={{ height: 22, width: "35%", background: "#f1f2f5", borderRadius: 8 }} />
-          <div style={{ height: 48, width: "100%", background: "#e9f9ed", borderRadius: 10 }} />
+          <div style={{ height: 26, width: "68%", background: "#eef0ec", borderRadius: 8 }} />
+          <div style={{ height: 18, width: "42%", background: "#eef0ec", borderRadius: 8 }} />
+          <div style={{ height: 64, width: "100%", background: "#f3f4f1", borderRadius: 12 }} />
+          <div style={{ height: 52, width: "100%", background: "#ebf6ee", borderRadius: 15 }} />
         </div>
       </div>
     </main>

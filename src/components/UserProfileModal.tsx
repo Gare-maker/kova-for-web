@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { X, MapPin, Calendar, Star, BadgeCheck, Store } from "lucide-react";
 import type { Vendor } from "@/lib/types";
-import { getInitials } from "@/lib/format";
+import { getInitials, formatBusinessName } from "@/lib/format";
 import { VerificationBadge } from "./VerificationBadge";
 
 interface UserProfileModalProps {
@@ -27,6 +27,7 @@ export function UserProfileModal({
   if (!open) return null;
 
   const displayRating = rating ?? vendor.rating;
+  const displayName = formatBusinessName(vendor.fullName);
 
   return (
     <div
@@ -118,10 +119,10 @@ export function UserProfileModal({
 
           <div>
             <h2 className="display display--sm" style={{ color: "var(--ink-strong)" }}>
-              @{vendor.username}
+              {displayName}
             </h2>
             <div style={{ color: "var(--muted)", fontWeight: 500, fontSize: "0.8rem" }}>
-              {vendor.fullName} · {vendor.categoryBadge || vendor.role}
+              {vendor.categoryBadge || vendor.role}
             </div>
             <div style={{ marginTop: "0.28rem" }}>
               <VerificationBadge status={vendor.verificationStatus} />

@@ -16,7 +16,7 @@ import {
   Mail,
 } from "lucide-react";
 import type { Product, Vendor, Order, PaymentCategory } from "@/lib/types";
-import { formatNaira } from "@/lib/format";
+import { formatNaira, formatBusinessName } from "@/lib/format";
 import { KovaFooter } from "./KovaFooter";
 
 interface CheckoutClientProps {
@@ -35,13 +35,15 @@ export function CheckoutClient({
   const router = useRouter();
   const searchParams = useSearchParams();
   const verifyRef = searchParams.get("verify");
+  const displayName = formatBusinessName(vendor.fullName);
 
   const isProperty =
     product.category.toLowerCase().includes("propert") ||
     product.category.toLowerCase().includes("apartment");
 
   const initialMode: "product" | "property" =
-    searchParams.get("type") === "property" || (isProperty && !searchParams.get("type"))
+    searchParams.get("type") === "property" ||
+    (isProperty && !searchParams.get("type"))
       ? "property"
       : "product";
   const initialFee: "inspection" | "agent" =
@@ -62,10 +64,9 @@ export function CheckoutClient({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [location, setLocation] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [deliveryNotes, setDeliveryNotes] = useState("");
-  const [step, setStep] = useState<"form" | "paystack" | "verifying">(
+  const [step, setStep] = useState<"form" | "review" | "paystack" | "verifying">(
     verifyRef ? "verifying" : "form"
   );
   const [error, setError] = useState<string | null>(null);
@@ -145,22 +146,33 @@ export function CheckoutClient({
       ? "Property Inspection Fee"
       : "Property Agent Fee";
 
-  const handleInitializePayment = async (e: React.FormEvent) => {
+  const handleContinueToReview = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (!name.trim() || !email.trim() || !phone.trim() || !location.trim()) {
+    if (
+      !name.trim() ||
+      !email.trim() ||
+      !phone.trim() ||
+      !deliveryAddress.trim()
+    ) {
       setError(
-        "Please fill in your full name, email address, phone number, and location."
+        "Please fill in your full name, email address, phone number, and delivery address."
       );
       return;
     }
 
-    if (paymentMode === "product" && !deliveryAddress.trim()) {
-      setError("Please enter your delivery address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("Please enter a valid email address.");
       return;
     }
 
+    setStep("review");
+    window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+  };
+
+  const handleProceedToPaystack = async () => {
+    setError(null);
     setLoading(true);
     try {
       const res = await fetch("/api/payments/initialize", {
@@ -174,9 +186,7 @@ export function CheckoutClient({
             name: name.trim(),
             phone: phone.trim(),
             email: email.trim(),
-            location: location.trim(),
-            currentLocation: location.trim(),
-            deliveryAddress: deliveryAddress.trim() || location.trim(),
+            deliveryAddress: deliveryAddress.trim(),
             deliveryNotes: deliveryNotes.trim() || undefined,
           },
         }),
@@ -236,6 +246,10 @@ export function CheckoutClient({
 
   const handleBack = () => {
     if (step === "paystack") {
+      setStep("review");
+      return;
+    }
+    if (step === "review") {
       setStep("form");
       return;
     }
@@ -253,14 +267,14 @@ export function CheckoutClient({
               justifyContent: "space-between",
               flexWrap: "wrap",
               gap: "0.5rem",
-              marginBottom: "0.2rem",
+              marginBottom: "0.25rem",
             }}
           >
             <h1
               className="display display--md"
               style={{ color: "var(--ink-strong)" }}
             >
-              Make Payment
+              {step === "review" ? "Review Your Order" : "Checkout"}
             </h1>
             <button
               type="button"
@@ -274,12 +288,12 @@ export function CheckoutClient({
           <p
             style={{
               color: "var(--muted)",
-              fontSize: "0.78rem",
+              fontSize: "0.82rem",
               marginTop: 0,
-              marginBottom: "1rem",
+              marginBottom: "1.25rem",
             }}
           >
-            {paymentLabel} · Sold by <strong>{vendor.fullName}</strong>
+            {paymentLabel} · Sold by <strong>{displayName}</strong>
           </p>
 
           {!effectiveAvailable && paymentMode === "product" && step === "form" ? (
@@ -306,16 +320,19 @@ export function CheckoutClient({
                 )}
 
                 {step === "form" && (
-                  <form onSubmit={handleInitializePayment}>
+                  <form onSubmit={handleContinueToReview}>
                     <h2
                       className="display display--sm"
-                      style={{ marginBottom: "1rem" }}
+                      style={{ marginBottom: "1.1rem" }}
                     >
-                      Payment Details
+                      1. Delivery &amp; Contact Details
                     </h2>
 
                     {isProperty ? (
-                      <div className="kova-sheet-fee-row" style={{ marginBottom: "1rem" }}>
+                      <div
+                        className="kova-sheet-fee-row"
+                        style={{ marginBottom: "1.1rem" }}
+                      >
                         <button
                           type="button"
                           className={`kova-sheet-choice ${
@@ -364,7 +381,7 @@ export function CheckoutClient({
                     ) : (
                       <div
                         className="kova-sheet-qty-row"
-                        style={{ marginBottom: "1rem" }}
+                        style={{ marginBottom: "1.1rem" }}
                       >
                         <div>
                           <div className="kova-sheet-qty-row__label">
@@ -449,39 +466,23 @@ export function CheckoutClient({
                     </div>
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="cust-location">
-                        Location *
+                      <label className="form-label" htmlFor="cust-address">
+                        Delivery Address *
                       </label>
                       <input
-                        id="cust-location"
+                        id="cust-address"
                         className="form-input"
-                        placeholder="e.g. Lekki, Lagos State"
-                        value={location}
-                        onChange={(e) => setLocation(e.target.value)}
+                        placeholder="e.g. 14 Admiralty Way, Lekki Phase 1, Lagos"
+                        value={deliveryAddress}
+                        onChange={(e) => setDeliveryAddress(e.target.value)}
+                        autoComplete="street-address"
                         required
                       />
                     </div>
 
                     <div className="form-group">
-                      <label className="form-label" htmlFor="cust-address">
-                        {paymentMode === "product"
-                          ? "Delivery Address *"
-                          : "Street Address / Landmark (Optional)"}
-                      </label>
-                      <input
-                        id="cust-address"
-                        className="form-input"
-                        placeholder="e.g. 14 Admiralty Way, Lekki Phase 1"
-                        value={deliveryAddress}
-                        onChange={(e) => setDeliveryAddress(e.target.value)}
-                        autoComplete="street-address"
-                        required={paymentMode === "product"}
-                      />
-                    </div>
-
-                    <div className="form-group">
                       <label className="form-label" htmlFor="cust-notes">
-                        Notes (Optional)
+                        Delivery Notes (Optional)
                       </label>
                       <input
                         id="cust-notes"
@@ -492,26 +493,121 @@ export function CheckoutClient({
                       />
                     </div>
 
-                    <div className="kova-sheet-email-note" style={{ marginBottom: "0.85rem" }}>
+                    <div
+                      className="kova-sheet-email-note"
+                      style={{ marginBottom: "0.95rem" }}
+                    >
                       <Mail size={13} aria-hidden="true" />
                       <span>
-                        No account required. Your official PDF receipt will be
-                        available immediately and emailed automatically.
+                        No account required. Review your order next before
+                        proceeding to Paystack.
                       </span>
                     </div>
 
                     <button
                       type="submit"
-                      className="btn btn--brand"
-                      style={{ width: "100%" }}
-                      disabled={loading}
+                      className="ref-make-payment-btn"
+                      style={{ marginTop: 0 }}
                     >
-                      <Lock size={14} />
-                      {loading
-                        ? "Connecting to Paystack..."
-                        : `Pay ${formatNaira(totalPayable)} with Paystack`}
+                      Pay {formatNaira(totalPayable)}
                     </button>
                   </form>
+                )}
+
+                {step === "review" && (
+                  <div className="kova-review-panel">
+                    <h2
+                      className="display display--sm"
+                      style={{ marginBottom: "0.2rem" }}
+                    >
+                      2. Confirm Your Details
+                    </h2>
+                    <p
+                      style={{
+                        fontSize: "0.8rem",
+                        color: "var(--muted)",
+                        margin: "0 0 0.85rem",
+                      }}
+                    >
+                      Please review your order and delivery details before
+                      proceeding to Paystack.
+                    </p>
+
+                    <div className="kova-review-section">
+                      <div className="kova-review-heading">Item Details</div>
+                      <div className="kova-review-rows">
+                        <div className="kova-review-row">
+                          <span>Item</span>
+                          <strong>{product.name}</strong>
+                        </div>
+                        <div className="kova-review-row">
+                          <span>Unit Price</span>
+                          <strong>{formatNaira(activeUnitPrice)}</strong>
+                        </div>
+                        <div className="kova-review-row">
+                          <span>Quantity</span>
+                          <strong>{activeQty}</strong>
+                        </div>
+                        <div className="kova-review-row kova-review-row--total">
+                          <span>Total Amount</span>
+                          <strong>{formatNaira(totalPayable)}</strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="kova-review-section">
+                      <div className="kova-review-heading">
+                        Customer &amp; Delivery Details
+                      </div>
+                      <div className="kova-review-rows">
+                        <div className="kova-review-row">
+                          <span>Full Name</span>
+                          <strong>{name.trim()}</strong>
+                        </div>
+                        <div className="kova-review-row">
+                          <span>Phone Number</span>
+                          <strong>{phone.trim()}</strong>
+                        </div>
+                        <div className="kova-review-row">
+                          <span>Email Address</span>
+                          <strong>{email.trim()}</strong>
+                        </div>
+                        <div className="kova-review-row">
+                          <span>Delivery Address</span>
+                          <strong>{deliveryAddress.trim()}</strong>
+                        </div>
+                        {deliveryNotes.trim() && (
+                          <div className="kova-review-row">
+                            <span>Delivery Notes</span>
+                            <strong>{deliveryNotes.trim()}</strong>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="kova-sheet__footer-row" style={{ marginTop: "0.5rem" }}>
+                      <button
+                        type="button"
+                        className="btn btn--outline"
+                        onClick={() => setStep("form")}
+                        disabled={loading}
+                      >
+                        Edit Details
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--brand"
+                        style={{ flex: 1, minHeight: "2.8rem", borderRadius: 12 }}
+                        onClick={handleProceedToPaystack}
+                        disabled={loading}
+                      >
+                        <Lock size={15} />
+                        {loading
+                          ? "Connecting to Paystack..."
+                          : "Proceed to Payment"}
+                      </button>
+                    </div>
+                  </div>
                 )}
 
                 {step === "paystack" && pendingOrder && (
@@ -570,7 +666,10 @@ export function CheckoutClient({
                       Paystack transaction:
                     </p>
 
-                    <div className="kova-sheet-channels" style={{ marginBottom: "1.1rem" }}>
+                    <div
+                      className="kova-sheet-channels"
+                      style={{ marginBottom: "1.1rem" }}
+                    >
                       <button
                         type="button"
                         onClick={() => setPaymentChannel("Paystack (Card)")}
@@ -602,7 +701,7 @@ export function CheckoutClient({
                     <button
                       type="button"
                       className="btn btn--brand"
-                      style={{ width: "100%" }}
+                      style={{ width: "100%", minHeight: "2.8rem", borderRadius: 12 }}
                       onClick={handleConfirmSimulatorPayment}
                       disabled={loading}
                     >
@@ -640,9 +739,9 @@ export function CheckoutClient({
                 <div
                   style={{
                     display: "flex",
-                    gap: "0.75rem",
+                    gap: "0.85rem",
                     alignItems: "center",
-                    paddingBottom: "0.8rem",
+                    paddingBottom: "0.9rem",
                     borderBottom: "1px solid var(--line)",
                   }}
                 >
@@ -650,9 +749,9 @@ export function CheckoutClient({
                     src={product.images[0] || "/listings/smartphone.jpg"}
                     alt={product.name}
                     style={{
-                      width: 56,
-                      height: 56,
-                      borderRadius: 9,
+                      width: 60,
+                      height: 60,
+                      borderRadius: 12,
                       objectFit: "cover",
                       background: "var(--paper-deep)",
                     }}
@@ -661,27 +760,27 @@ export function CheckoutClient({
                     <div
                       style={{
                         fontWeight: 600,
-                        fontSize: "0.84rem",
+                        fontSize: "0.86rem",
                         color: "var(--ink-strong)",
-                        lineHeight: 1.3,
+                        lineHeight: 1.32,
                       }}
                     >
                       {product.name}
                     </div>
                     <div
                       style={{
-                        fontSize: "0.74rem",
+                        fontSize: "0.75rem",
                         color: "var(--brand-dark)",
                         fontWeight: 600,
                       }}
                     >
                       {paymentLabel}
                     </div>
-                    <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
-                      Sold by {vendor.fullName} (@{vendor.username})
+                    <div style={{ fontSize: "0.76rem", color: "var(--muted)" }}>
+                      Sold by {displayName}
                     </div>
                     {paymentMode === "product" && (
-                      <div style={{ fontSize: "0.75rem", fontWeight: 600 }}>
+                      <div style={{ fontSize: "0.76rem", fontWeight: 600 }}>
                         Qty: {activeQty}
                       </div>
                     )}
@@ -693,7 +792,7 @@ export function CheckoutClient({
                     display: "flex",
                     flexDirection: "column",
                     gap: "0.45rem",
-                    paddingBlock: "0.8rem",
+                    paddingBlock: "0.85rem",
                     borderBottom: "1px solid var(--line)",
                     fontSize: "0.82rem",
                   }}
@@ -706,7 +805,9 @@ export function CheckoutClient({
                   >
                     <span style={{ color: "var(--muted)" }}>
                       {paymentMode === "product"
-                        ? `Product Price (${activeQty}x)`
+                        ? `Unit Price (${activeQty} × ${formatNaira(
+                            activeUnitPrice
+                          )})`
                         : paymentLabel}
                     </span>
                     <strong>{formatNaira(subtotal)}</strong>
@@ -718,10 +819,10 @@ export function CheckoutClient({
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
-                    paddingTop: "0.8rem",
+                    paddingTop: "0.85rem",
                   }}
                 >
-                  <span style={{ fontWeight: 600, fontSize: "0.86rem" }}>
+                  <span style={{ fontWeight: 600, fontSize: "0.88rem" }}>
                     Total Payable
                   </span>
                   <span
@@ -739,13 +840,12 @@ export function CheckoutClient({
                     gap: "0.4rem",
                     fontSize: "0.74rem",
                     color: "var(--muted)",
-                    marginTop: "0.85rem",
+                    marginTop: "0.9rem",
                     marginBottom: 0,
                   }}
                 >
                   <ShieldCheck size={14} color="var(--brand)" />
-                  Server-verified Paystack payment with instant PDF receipt &amp;
-                  email copy.
+                  Server-verified Paystack payment with instant PDF receipt.
                 </p>
               </aside>
             </div>

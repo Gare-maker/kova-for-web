@@ -15,20 +15,18 @@ export async function POST(req: Request) {
     const name = String(body.customer?.name ?? "").trim();
     const phone = String(body.customer?.phone ?? "").trim();
     const email = String(body.customer?.email ?? "").trim();
-    const location = String(
-      body.customer?.location ?? body.customer?.currentLocation ?? ""
+    const deliveryAddress = String(
+      body.customer?.deliveryAddress ?? body.customer?.location ?? ""
     ).trim();
-    const deliveryAddress =
-      String(body.customer?.deliveryAddress ?? "").trim() || location;
     const deliveryNotes = body.customer?.deliveryNotes
       ? String(body.customer.deliveryNotes).trim()
       : undefined;
 
-    if (!productId || !name || !phone || !email || !location) {
+    if (!productId || !name || !phone || !email || !deliveryAddress) {
       return NextResponse.json(
         {
           error:
-            "Please provide your full name, email address, phone number, and location.",
+            "Please provide your full name, email address, phone number, and delivery address.",
         },
         { status: 400 }
       );
@@ -49,7 +47,7 @@ export async function POST(req: Request) {
         name,
         phone,
         email,
-        currentLocation: location,
+        currentLocation: "",
         deliveryAddress,
         deliveryNotes,
       },
@@ -86,7 +84,7 @@ export async function POST(req: Request) {
             paymentCategory: order.paymentCategory,
             vendorId: order.vendorId,
             productId: order.productId,
-            customerLocation: order.customer.currentLocation,
+            deliveryAddress: order.customer.deliveryAddress,
             source: "public_website",
           },
         }),

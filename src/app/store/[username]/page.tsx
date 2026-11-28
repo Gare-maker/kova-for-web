@@ -8,6 +8,7 @@ import {
   getEffectiveAvailability,
 } from "@/lib/db";
 import { StorefrontClient } from "@/components/StorefrontClient";
+import { formatBusinessName } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,8 @@ export async function generateMetadata({
   }
 
   const products = getVendorProducts(vendor.id);
-  const title = `${vendor.fullName} (@${vendor.username}) · Kova Showroom`;
+  const businessName = formatBusinessName(vendor.fullName);
+  const title = `${businessName} · Kova Showroom`;
   const description = `${vendor.bio} · ${products.length} active listings on Kova Showroom.`;
 
   return {

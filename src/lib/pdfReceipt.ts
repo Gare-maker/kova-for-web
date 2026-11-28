@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 import type { Receipt } from "./types";
-import { formatDateTime } from "./format";
+import { formatDateTime, formatBusinessName } from "./format";
 
 export function buildReceiptPdf(receipt: Receipt): jsPDF {
   const doc = new jsPDF({ unit: "pt", format: "a4" });
@@ -8,23 +8,24 @@ export function buildReceiptPdf(receipt: Receipt): jsPDF {
   const margin = 44;
   const colRightX = pageW / 2 + 12;
   const colWidth = pageW / 2 - margin - 20;
+  const businessName = formatBusinessName(receipt.vendorName);
 
-  // Header band in Kova Forest Green
-  doc.setFillColor(12, 67, 23);
+  // Header band in refined forest green
+  doc.setFillColor(17, 66, 34);
   doc.rect(0, 0, pageW, 96, "F");
 
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
-  doc.text(receipt.vendorName || "KOVA", margin, 44);
+  doc.text(businessName, margin, 44);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  doc.setTextColor(150, 237, 196);
+  doc.setTextColor(178, 232, 198);
   doc.text("Official Payment Receipt · Powered by Kova", margin, 64);
 
   // Paid Badge
-  doc.setFillColor(44, 155, 67);
+  doc.setFillColor(36, 135, 64);
   doc.roundedRect(pageW - 124, 32, 80, 28, 6, 6, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
@@ -33,12 +34,12 @@ export function buildReceiptPdf(receipt: Receipt): jsPDF {
 
   // Receipt Metadata
   let y = 132;
-  doc.setTextColor(24, 24, 32);
+  doc.setTextColor(28, 33, 32);
   doc.setFontSize(11);
   doc.setFont("helvetica", "bold");
   doc.text(`Receipt Number: ${receipt.receiptNumber}`, margin, y);
   doc.setFont("helvetica", "normal");
-  doc.setTextColor(110, 105, 129);
+  doc.setTextColor(114, 124, 119);
   doc.text(`Date: ${formatDateTime(receipt.paidAt)}`, pageW - margin, y, {
     align: "right",
   });
@@ -51,14 +52,14 @@ export function buildReceiptPdf(receipt: Receipt): jsPDF {
 
   // Divider
   y += 18;
-  doc.setDrawColor(225, 228, 232);
+  doc.setDrawColor(228, 232, 230);
   doc.line(margin, y, pageW - margin, y);
 
   // Customer & Business columns
   y += 26;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9.5);
-  doc.setTextColor(110, 105, 129);
+  doc.setTextColor(114, 124, 119);
   doc.text("CUSTOMER DETAILS", margin, y);
   doc.text("BUSINESS INFORMATION", colRightX, y);
 
@@ -68,32 +69,21 @@ export function buildReceiptPdf(receipt: Receipt): jsPDF {
   // Left column: Customer
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  doc.setTextColor(18, 18, 31);
+  doc.setTextColor(28, 33, 32);
   doc.text(receipt.customerName, margin, leftY);
   leftY += 16;
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  doc.setTextColor(61, 58, 77);
+  doc.setTextColor(84, 93, 89);
   doc.text(receipt.customerEmail, margin, leftY);
   leftY += 15;
   doc.text(receipt.customerPhone, margin, leftY);
   leftY += 15;
 
-  if (receipt.currentLocation) {
-    const locLines = doc.splitTextToSize(
-      `Location: ${receipt.currentLocation}`,
-      colWidth
-    ) as string[];
-    doc.text(locLines, margin, leftY);
-    leftY += locLines.length * 14 + 2;
-  }
-  if (
-    receipt.deliveryAddress &&
-    receipt.deliveryAddress !== receipt.currentLocation
-  ) {
+  if (receipt.deliveryAddress) {
     const addrLines = doc.splitTextToSize(
-      `Address: ${receipt.deliveryAddress}`,
+      `Delivery Address: ${receipt.deliveryAddress}`,
       colWidth
     ) as string[];
     doc.text(addrLines, margin, leftY);
@@ -111,16 +101,13 @@ export function buildReceiptPdf(receipt: Receipt): jsPDF {
   // Right column: Business
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  doc.setTextColor(18, 18, 31);
-  doc.text(receipt.vendorName, colRightX, rightY);
+  doc.setTextColor(28, 33, 32);
+  doc.text(businessName, colRightX, rightY);
   rightY += 16;
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  doc.setTextColor(61, 58, 77);
-  doc.text(`@${receipt.vendorUsername}`, colRightX, rightY);
-  rightY += 15;
-
+  doc.setTextColor(84, 93, 89);
   if (receipt.vendorCategory) {
     doc.text(receipt.vendorCategory, colRightX, rightY);
     rightY += 15;
@@ -139,11 +126,11 @@ export function buildReceiptPdf(receipt: Receipt): jsPDF {
 
   // Itemization Table
   y = Math.max(leftY, rightY) + 22;
-  doc.setFillColor(247, 248, 249);
+  doc.setFillColor(243, 244, 241);
   doc.rect(margin, y, pageW - margin * 2, 28, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
-  doc.setTextColor(18, 18, 31);
+  doc.setTextColor(28, 33, 32);
   doc.text("ITEM / SERVICE", margin + 10, y + 18);
   doc.text("QTY", pageW - 190, y + 18);
   doc.text("AMOUNT", pageW - margin - 10, y + 18, { align: "right" });
@@ -169,7 +156,7 @@ export function buildReceiptPdf(receipt: Receipt): jsPDF {
 
   y += Math.max(18, itemLines.length * 15);
   doc.setFontSize(9);
-  doc.setTextColor(110, 105, 129);
+  doc.setTextColor(114, 124, 119);
   doc.text(
     `Unit Price: NGN ${receipt.unitPrice.toLocaleString("en-NG")} · Ref ID: ${receipt.productId}`,
     margin + 10,
@@ -178,27 +165,27 @@ export function buildReceiptPdf(receipt: Receipt): jsPDF {
 
   // Totals
   y += 26;
-  doc.setDrawColor(225, 228, 232);
+  doc.setDrawColor(228, 232, 230);
   doc.line(margin, y, pageW - margin, y);
 
   y += 22;
   doc.setFontSize(10);
-  doc.setTextColor(61, 58, 77);
+  doc.setTextColor(84, 93, 89);
   doc.text("Payment Method", margin + 10, y);
   doc.text(receipt.paymentMethod, pageW - margin - 10, y, { align: "right" });
 
   y += 18;
   doc.text("Payment Status", margin + 10, y);
-  doc.setTextColor(44, 155, 67);
+  doc.setTextColor(36, 135, 64);
   doc.setFont("helvetica", "bold");
   doc.text("Paid (Verified via Paystack)", pageW - margin - 10, y, {
     align: "right",
   });
 
   y += 26;
-  doc.setFillColor(232, 255, 232);
+  doc.setFillColor(235, 246, 238);
   doc.roundedRect(margin, y, pageW - margin * 2, 42, 8, 8, "F");
-  doc.setTextColor(12, 67, 23);
+  doc.setTextColor(17, 66, 34);
   doc.setFontSize(13);
   doc.text("Total Amount Paid", margin + 14, y + 26);
   doc.text(
@@ -211,14 +198,14 @@ export function buildReceiptPdf(receipt: Receipt): jsPDF {
   // Footer
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
-  doc.setTextColor(110, 105, 129);
+  doc.setTextColor(114, 124, 119);
   doc.text(
     "Thank you for your payment. Keep this official receipt for your records.",
     pageW / 2,
     780,
     { align: "center" }
   );
-  doc.text("Powered by Kova · admin@kovadml.com · https://www.kovadml.com", pageW / 2, 795, {
+  doc.text("Powered by Kova · https://www.kovadml.com", pageW / 2, 795, {
     align: "center",
   });
 

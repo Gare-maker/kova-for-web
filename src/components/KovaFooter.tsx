@@ -1,6 +1,6 @@
 import React from "react";
-import { Mail, ShieldCheck } from "lucide-react";
 import type { Vendor } from "@/lib/types";
+import { formatBusinessName } from "@/lib/format";
 
 interface KovaFooterProps {
   vendor?: Pick<
@@ -10,7 +10,7 @@ interface KovaFooterProps {
 }
 
 export function KovaFooter({ vendor }: KovaFooterProps = {}) {
-  const businessName = vendor?.fullName?.trim() || "Zara Blue";
+  const businessName = formatBusinessName(vendor?.fullName || "Zara Blue");
   const businessCategory =
     vendor?.categoryBadge?.trim() || vendor?.role?.trim() || null;
   const businessDescription = vendor?.bio?.trim() || null;
@@ -18,43 +18,14 @@ export function KovaFooter({ vendor }: KovaFooterProps = {}) {
   return (
     <footer className="site-footer">
       <div className="container">
-        <div className="footer-grid footer-grid--minimal">
-          {/* Column 1: Business Information */}
-          <div className="footer-col footer-col--about">
-            <h2 className="footer-brand-name">{businessName}</h2>
-            {businessCategory && (
-              <p className="footer-category-sub">{businessCategory}</p>
-            )}
-            {businessDescription && (
-              <p className="footer-about-text">{businessDescription}</p>
-            )}
-          </div>
-
-          {/* Column 2: Payments & Support */}
-          <div className="footer-col">
-            <h3 className="footer-heading">Payments &amp; Support</h3>
-            <ul className="footer-link-list">
-              <li className="footer-info-item">
-                <ShieldCheck size={13} aria-hidden="true" />
-                <span>Verified Paystack Payments &amp; Instant PDF Receipts</span>
-              </li>
-              <li>
-                <a href="mailto:admin@kovadml.com" className="footer-info-link">
-                  <Mail size={13} aria-hidden="true" />
-                  <span>admin@kovadml.com</span>
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://www.kovadml.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Kova Digital Market
-                </a>
-              </li>
-            </ul>
-          </div>
+        <div className="footer-minimal-about">
+          <h2 className="footer-brand-name">{businessName}</h2>
+          {businessCategory && (
+            <p className="footer-category-sub">{businessCategory}</p>
+          )}
+          {businessDescription && (
+            <p className="footer-about-text">{businessDescription}</p>
+          )}
         </div>
 
         {/* Bottom Legal & Subtle Powered by Kova */}

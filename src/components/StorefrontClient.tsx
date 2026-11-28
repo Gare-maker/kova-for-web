@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, ShoppingBag } from "lucide-react";
 import type { Vendor, Product } from "@/lib/types";
-import { getInitials } from "@/lib/format";
+import { getInitials, formatBusinessName } from "@/lib/format";
 import { KovaFooter } from "./KovaFooter";
 import { ListingCard } from "./ListingCard";
 import { RateVendorModal } from "./RateVendorModal";
@@ -22,7 +22,7 @@ interface StorefrontClientProps {
   basePath?: string;
 }
 
-function VerifiedSeal({ size = 20 }: { size?: number }) {
+function VerifiedSeal({ size = 22 }: { size?: number }) {
   return (
     <svg
       width={size}
@@ -61,6 +61,7 @@ export function StorefrontClient({
     vendor.ratingCount ?? 120
   );
 
+  const displayName = formatBusinessName(vendor.fullName);
   const isDefaultStore =
     basePath === "/" || vendor.username.toLowerCase() === "zarablue";
   const searchHref = isDefaultStore
@@ -74,19 +75,19 @@ export function StorefrontClient({
   return (
     <>
       <main id="main" className="ref-storefront">
-        {/* Clean Minimal Profile Section (No Green Background / No Background Image) */}
+        {/* Sleek, Airy Minimal Profile Section */}
         <section className="showroom-profile-minimal" aria-label="Business profile">
           <div className="container">
-            {/* Icon-Only Search Action positioned top-right, immediately before the profile picture */}
+            {/* Airy Top Bar: Larger Icon-Only Search positioned top-right with generous breathing room */}
             <div className="showroom-topbar-row">
               <Link
                 href={searchHref}
                 prefetch={true}
                 className="showroom-search-icon-link"
-                aria-label="Search listings"
+                aria-label={`Search ${displayName}`}
                 title="Search listings"
               >
-                <Search size={21} strokeWidth={1.85} aria-hidden="true" />
+                <Search size={24} strokeWidth={1.8} aria-hidden="true" />
               </Link>
             </div>
 
@@ -100,22 +101,20 @@ export function StorefrontClient({
                 <div className="showroom-avatar showroom-avatar--minimal">
                   <div className="showroom-avatar__ring showroom-avatar__ring--minimal">
                     {vendor.avatarUrl ? (
-                      <img src={vendor.avatarUrl} alt={vendor.fullName} />
+                      <img src={vendor.avatarUrl} alt={displayName} />
                     ) : (
-                      getInitials(vendor.fullName)
+                      getInitials(displayName)
                     )}
                   </div>
                   {vendor.verificationStatus === "verified" && (
                     <span className="showroom-avatar__seal">
-                      <VerifiedSeal size={20} />
+                      <VerifiedSeal size={22} />
                     </span>
                   )}
                 </div>
 
-                <h1 className="showroom-profile__name showroom-profile__name--minimal">
-                  {vendor.fullName}
-                </h1>
-                <p className="showroom-profile__category showroom-profile__category--minimal">
+                <h1 className="showroom-profile__name">{displayName}</h1>
+                <p className="showroom-profile__category">
                   {vendor.categoryBadge || vendor.role}
                 </p>
               </button>

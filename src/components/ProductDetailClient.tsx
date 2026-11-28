@@ -11,9 +11,11 @@ import {
   ShieldCheck,
   Sparkles,
   Play,
+  MapPin,
+  ShoppingBag,
 } from "lucide-react";
 import type { Vendor, Product, VendorRating } from "@/lib/types";
-import { formatNaira } from "@/lib/format";
+import { formatNaira, formatBusinessName } from "@/lib/format";
 import { KovaFooter } from "./KovaFooter";
 import { PaymentBottomSheet } from "./PaymentBottomSheet";
 
@@ -29,18 +31,18 @@ interface ProductDetailClientProps {
 function AmenityIcon({ label }: { label: string }) {
   const lower = label.toLowerCase();
   if (lower.includes("electric") || lower.includes("power")) {
-    return <Plug size={14} strokeWidth={1.7} color="#52525B" />;
+    return <Plug size={14} strokeWidth={1.7} color="var(--ink-soft)" />;
   }
   if (lower.includes("water")) {
-    return <Droplet size={14} strokeWidth={1.7} color="#52525B" />;
+    return <Droplet size={14} strokeWidth={1.7} color="var(--ink-soft)" />;
   }
   if (lower.includes("wardrobe")) {
-    return <DoorClosed size={14} strokeWidth={1.7} color="#52525B" />;
+    return <DoorClosed size={14} strokeWidth={1.7} color="var(--ink-soft)" />;
   }
   if (lower.includes("security")) {
-    return <ShieldCheck size={14} strokeWidth={1.7} color="#52525B" />;
+    return <ShieldCheck size={14} strokeWidth={1.7} color="var(--ink-soft)" />;
   }
-  return <Sparkles size={14} strokeWidth={1.7} color="#52525B" />;
+  return <Sparkles size={14} strokeWidth={1.7} color="var(--ink-soft)" />;
 }
 
 export function ProductDetailClient({
@@ -54,6 +56,8 @@ export function ProductDetailClient({
   const searchParams = useSearchParams();
   const [paymentSheetOpen, setPaymentSheetOpen] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(false);
+
+  const displayName = formatBusinessName(vendor.fullName);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -113,15 +117,17 @@ export function ProductDetailClient({
             onClick={handleBack}
             className="kova-subbar__left"
           >
-            <ArrowLeft size={15} />
-            {fromSearch ? "Back to Search" : "Back to Showroom"}
+            <ArrowLeft size={16} />
+            <span>{fromSearch ? "Back to Search" : "Back to Showroom"}</span>
           </Link>
+
+          <span className="kova-subbar__vendor">{displayName}</span>
         </div>
       </div>
 
       <main id="main" className="ref-detail-page">
         <div className="ref-detail-shell">
-          {/* 1. Product / Property Media (Click-to-Play Video or Image) */}
+          {/* 1. Polished Product / Property Media Showcase */}
           <div className="ref-detail-hero">
             {product.isVideo && product.videoUrl ? (
               videoPlaying ? (
@@ -167,9 +173,22 @@ export function ProductDetailClient({
             )}
           </div>
 
-          {/* Focused Product / Property Information */}
+          {/* 2. Elevated, Well-Spaced Product Details Sheet */}
           <div className="ref-detail-sheet">
             <div className="ref-detail-sheet__inner">
+              {/* Category & Availability Eyebrow */}
+              <div className="ref-detail-eyebrow">
+                <span className="ref-detail-cat-pill">{product.category}</span>
+                {!isProperty && effectiveAvailable && (
+                  <span className="kova-stock-pill">
+                    {effectiveRemaining} available
+                  </span>
+                )}
+                {isProperty && (
+                  <span className="kova-stock-pill">Verified Listing</span>
+                )}
+              </div>
+
               <h1 className="ref-detail-title">{product.name}</h1>
 
               <hr className="ref-detail-title-divider" />
@@ -178,53 +197,36 @@ export function ProductDetailClient({
                 <span>
                   {formatNaira(product.price)}
                   {product.pricePeriod ? (
-                    <span
-                      style={{
-                        color: "var(--muted)",
-                        fontWeight: 400,
-                        fontSize: "0.84rem",
-                      }}
-                    >
+                    <span className="ref-detail-price__period">
                       {" "}
                       / {product.pricePeriod.replace(/^Per\s+/i, "")}
                     </span>
                   ) : null}
                 </span>
-
-                {!isProperty && effectiveAvailable && (
-                  <span className="kova-stock-pill">
-                    {effectiveRemaining} in stock
-                  </span>
-                )}
               </div>
 
-              <span className="ref-detail-loc">{product.location}</span>
+              <div className="ref-detail-loc">
+                <MapPin size={13} aria-hidden="true" />
+                <span>{product.location}</span>
+              </div>
 
               {!effectiveAvailable && (
-                <div
-                  style={{
-                    marginTop: "0.75rem",
-                    padding: "0.58rem 0.75rem",
-                    borderRadius: 8,
-                    background: "var(--danger-soft)",
-                    color: "var(--danger)",
-                    fontSize: "0.78rem",
-                    fontWeight: 500,
-                  }}
-                >
-                  {unavailableReason ||
-                    "Sorry, this item is currently unavailable."}
+                <div className="kova-sheet-error" style={{ marginTop: "0.9rem", marginBottom: 0 }}>
+                  <span>
+                    {unavailableReason ||
+                      "Sorry, this item is currently unavailable."}
+                  </span>
                 </div>
               )}
 
               <div className="ref-desc-block">
-                <h2 className="ref-desc-heading">Description</h2>
+                <h2 className="ref-desc-heading">About this listing</h2>
                 <p className="ref-desc-text">{product.description}</p>
               </div>
 
               {isProperty ? (
                 <div className="kova-info-grid kova-info-grid--three">
-                  <div>
+                  <div className="kova-info-tile">
                     <div className="ref-fee-label">Inspection</div>
                     <div className="ref-fee-val">
                       {formatNaira(
@@ -234,13 +236,13 @@ export function ProductDetailClient({
                       )}
                     </div>
                   </div>
-                  <div>
+                  <div className="kova-info-tile">
                     <div className="ref-fee-label">Caution fee</div>
                     <div className="ref-fee-val">
                       {formatNaira(product.cautionFee ?? 0)}
                     </div>
                   </div>
-                  <div>
+                  <div className="kova-info-tile">
                     <div className="ref-fee-label">Agent fee</div>
                     <div className="ref-fee-val">
                       {formatNaira(product.agentFee ?? 17000)}
@@ -249,13 +251,13 @@ export function ProductDetailClient({
                 </div>
               ) : (
                 <div className="kova-info-grid">
-                  <div>
+                  <div className="kova-info-tile">
                     <div className="ref-fee-label">Condition</div>
                     <div className="ref-fee-val">{product.condition}</div>
                   </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div className="ref-fee-label">Category</div>
-                    <div className="ref-fee-val">{product.category}</div>
+                  <div className="kova-info-tile">
+                    <div className="ref-fee-label">Seller</div>
+                    <div className="ref-fee-val">{displayName}</div>
                   </div>
                 </div>
               )}
@@ -274,23 +276,35 @@ export function ProductDetailClient({
                 </div>
               )}
 
-              {effectiveAvailable ? (
-                <button
-                  type="button"
-                  onClick={() => setPaymentSheetOpen(true)}
-                  className="ref-make-payment-btn"
-                >
-                  Make Payment
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="ref-make-payment-btn"
-                  disabled
-                >
-                  Currently Unavailable
-                </button>
-              )}
+              {/* Prominent Purchase CTA */}
+              <div className="ref-detail-cta-wrap">
+                {effectiveAvailable ? (
+                  <button
+                    type="button"
+                    onClick={() => setPaymentSheetOpen(true)}
+                    className="ref-make-payment-btn ref-make-payment-btn--hero"
+                  >
+                    <ShoppingBag size={17} aria-hidden="true" />
+                    <span>Make Payment</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="ref-make-payment-btn ref-make-payment-btn--hero"
+                    disabled
+                  >
+                    Currently Unavailable
+                  </button>
+                )}
+
+                <p className="ref-detail-trust-note">
+                  <ShieldCheck size={13} aria-hidden="true" />
+                  <span>
+                    Secure Paystack checkout · No account needed · Instant PDF
+                    receipt
+                  </span>
+                </p>
+              </div>
             </div>
           </div>
         </div>

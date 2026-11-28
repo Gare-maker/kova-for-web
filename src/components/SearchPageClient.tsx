@@ -6,6 +6,7 @@ import { ArrowLeft, Search, X } from "lucide-react";
 import type { Vendor } from "@/lib/types";
 import type { StorefrontProduct } from "./StorefrontClient";
 import { filterShowroomProducts } from "@/lib/searchProducts";
+import { formatBusinessName } from "@/lib/format";
 import { ListingCard } from "./ListingCard";
 import { KovaFooter } from "./KovaFooter";
 
@@ -27,6 +28,7 @@ export function SearchPageClient({
 
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const displayName = formatBusinessName(vendor.fullName);
 
   const fallbackHref =
     storeParam && storeParam.toLowerCase() !== "zarablue"
@@ -128,8 +130,8 @@ export function SearchPageClient({
                     }
                   }
                 }}
-                placeholder={`Search ${vendor.fullName}...`}
-                aria-label={`Search listings in ${vendor.fullName}`}
+                placeholder={`Search ${displayName}...`}
+                aria-label={`Search listings in ${displayName}`}
                 autoComplete="off"
                 enterKeyHint="search"
                 className="search-page__input"
@@ -182,7 +184,7 @@ export function SearchPageClient({
             ) : (
               <span>
                 {selectedCategory === "All"
-                  ? `All listings from ${vendor.fullName}`
+                  ? `All listings from ${displayName}`
                   : selectedCategory}{" "}
                 · <strong>{filteredProducts.length}</strong>
               </span>

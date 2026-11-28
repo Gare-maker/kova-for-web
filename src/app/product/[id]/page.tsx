@@ -7,7 +7,7 @@ import {
   readDb,
   getEffectiveAvailability,
 } from "@/lib/db";
-import { formatNaira } from "@/lib/format";
+import { formatNaira, formatBusinessName } from "@/lib/format";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
 import { KovaFooter } from "@/components/KovaFooter";
 
@@ -27,8 +27,9 @@ export async function generateMetadata({
   }
 
   const { product, vendor } = result;
-  const title = `${product.name} · ${formatNaira(product.price)} · Kova`;
-  const description = `${product.description.slice(0, 140)} Sold by ${vendor.fullName} (@${vendor.username}) on Kova.`;
+  const businessName = formatBusinessName(vendor.fullName);
+  const title = `${product.name} · ${formatNaira(product.price)} · ${businessName}`;
+  const description = `${product.description.slice(0, 140)} Sold by ${businessName} on Kova.`;
 
   return {
     title,

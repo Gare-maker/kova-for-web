@@ -324,17 +324,26 @@ function ensureDbFile(): KovaDatabase {
     if (!existingDemo) {
       parsed.vendors.push(createDemoShowroomVendor());
     } else {
-      existingDemo.fullName = "Zara Blue";
+      existingDemo.fullName = "@Zara Blue";
       existingDemo.username = "ZaraBlue";
+      existingDemo.avatarUrl = "/demo/zara-blue-brand.jpg";
     }
     const existingById = new Map(parsed.products.map((p) => [p.id, p]));
     for (const p of createDemoShowroomProducts(nowHydrate)) {
       const existingProd = existingById.get(p.id);
       if (!existingProd) {
         parsed.products.push(p);
-      } else if (p.isVideo && p.videoUrl && !existingProd.videoUrl) {
-        existingProd.isVideo = true;
-        existingProd.videoUrl = p.videoUrl;
+      } else {
+        if (p.isVideo && p.videoUrl && !existingProd.videoUrl) {
+          existingProd.isVideo = true;
+          existingProd.videoUrl = p.videoUrl;
+        }
+        if (
+          existingProd.description.includes("Sample demonstration listing.") ||
+          existingProd.description.includes("Sample property preview.")
+        ) {
+          existingProd.description = p.description;
+        }
       }
     }
     globalForDb.__kovaMemoryDb = parsed;

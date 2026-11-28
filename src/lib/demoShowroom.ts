@@ -11,10 +11,10 @@ export function createDemoShowroomVendor(): Vendor {
   return {
     id: DEMO_SHOWROOM_VENDOR_ID,
     username: "ZaraBlue",
-    fullName: "Zara Blue",
+    fullName: "@Zara Blue",
     role: "Hair, Beauty & Lifestyle",
     categoryBadge: "Hair, Beauty & Lifestyle",
-    avatarUrl: "/demo/zara-glow-logo.jpg",
+    avatarUrl: "/demo/zara-blue-brand.jpg",
     coverImage: null,
     location: "Lekki Phase 1, Lagos State, Nigeria",
     bio: "Luxury human hair bundles, HD lace wigs, signature women's fragrances, handbags, fashion jewelry, and radiant skincare essentials across Nigeria.",
@@ -40,7 +40,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: '24" Vietnamese Bone Straight Human Hair',
       description:
-        "Double-drawn 100% raw Vietnamese bone straight human hair bundles with mirror-like lustre, silky smooth movement, minimal shedding, and full ends from root to tip. Sample demonstration listing.",
+        "Double-drawn 100% raw Vietnamese bone straight human hair bundles with mirror-like lustre, silky smooth movement, minimal shedding, and full ends from root to tip.",
       price: 185000,
       deliveryFee: 0,
       options: ['20" (3 Bundles)', '24" (3 Bundles)', '28" (3 Bundles)'],
@@ -61,7 +61,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: '22" Brazilian Deep Curly Human Hair',
       description:
-        "Soft, bouncy Brazilian virgin deep curly human hair bundles with tightly defined glossy spiral curls that hold moisture effortlessly and blend naturally. Sample demonstration listing.",
+        "Soft, bouncy Brazilian virgin deep curly human hair bundles with tightly defined glossy spiral curls that hold moisture effortlessly and blend naturally.",
       price: 145000,
       deliveryFee: 0,
       options: ['18" (3 Bundles)', '22" (3 Bundles)'],
@@ -82,7 +82,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: "Modern 2-Bedroom Serviced Apartment",
       description:
-        "Contemporary 2-bedroom serviced apartment featuring recessed LED ceilings, porcelain tiled floors, fitted kitchen, steady power supply, treated water, and gated compound security. Sample property preview.",
+        "Contemporary 2-bedroom serviced apartment featuring recessed LED ceilings, porcelain tiled floors, fitted kitchen, steady power supply, treated water, and gated compound security.",
       price: 2500000,
       pricePeriod: "Per year",
       deliveryFee: 0,
@@ -112,7 +112,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: '26" Burmese Curly Human Hair',
       description:
-        "Voluminous authentic Burmese curly raw hair bundles prized for springy ringlets, rich natural texture, and long-lasting fullness with simple water-and-leave-in care. Sample demonstration listing.",
+        "Voluminous authentic Burmese curly raw hair bundles prized for springy ringlets, rich natural texture, and long-lasting fullness with simple water-and-leave-in care.",
       price: 210000,
       deliveryFee: 0,
       options: ['22" (3 Bundles)', '26" (3 Bundles)'],
@@ -132,7 +132,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: '20" Peruvian Body Wave Human Hair',
       description:
-        "Glossy Peruvian virgin body wave human hair featuring soft flowing S-pattern waves that straighten smoothly or hold bouncy roller curls with ease. Sample demonstration listing.",
+        "Glossy Peruvian virgin body wave human hair featuring soft flowing S-pattern waves that straighten smoothly or hold bouncy roller curls with ease.",
       price: 125000,
       deliveryFee: 0,
       options: ['18" (3 Bundles)', '20" (3 Bundles)', '24" (3 Bundles)'],
@@ -152,7 +152,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: "13x4 HD Lace Frontal & Closure Wig",
       description:
-        "Pre-plucked 13x4 undetectable HD transparent lace frontal wig paired with a matching closure option, crafted from 200% density silky virgin human hair for a seamless melt. Sample demonstration listing.",
+        "Pre-plucked 13x4 undetectable HD transparent lace frontal wig paired with a matching closure option, crafted from 200% density silky virgin human hair for a seamless melt.",
       price: 240000,
       deliveryFee: 0,
       options: ["13x4 HD Frontal Wig", "5x5 HD Closure Wig"],
@@ -173,7 +173,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: "Glueless Ready-to-Wear Bob Wig",
       description:
-        "Throw-on-and-go chin-length sleek jet-black blunt bob wig with pre-cut lace, adjustable elastic security band, and crisp middle part requiring zero glue. Sample demonstration listing.",
+        "Throw-on-and-go chin-length sleek jet-black blunt bob wig with pre-cut lace, adjustable elastic security band, and crisp middle part requiring zero glue.",
       price: 95000,
       deliveryFee: 0,
       options: ['10" Blunt Bob', '12" Sleek Bob'],
@@ -195,7 +195,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: "Blush Amber Women's Perfume (100ml)",
       description:
-        "Warm floral-amber women's fragrance blending velvety rose petals, soft vanilla bean, and golden musk in a heavy cut-glass bottle with presentation box. Sample demonstration listing.",
+        "Warm floral-amber women's fragrance blending velvety rose petals, soft vanilla bean, and golden musk in a heavy cut-glass bottle with presentation box.",
       price: 42000,
       deliveryFee: 0,
       options: ["50ml Bottle", "100ml Bottle"],
@@ -216,7 +216,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: "Vanilla Blossom Luxury Body Mist (250ml)",
       description:
-        "Refreshing radiant body mist infused with fine golden shimmer, whipped Madagascar vanilla, and soft jasmine blossom for an all-day luminous skin scent. Sample demonstration listing.",
+        "Refreshing radiant body mist infused with fine golden shimmer, whipped Madagascar vanilla, and soft jasmine blossom for an all-day luminous skin scent.",
       price: 16500,
       deliveryFee: 0,
       options: ["Vanilla Blossom", "Rose Champagne"],
@@ -236,7 +236,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: "Emerald Oud Eau de Parfum (100ml)",
       description:
-        "Long-lasting luxury Eau de Parfum balancing spiced bergamot, rich saffron, smooth sandalwood, and warm amber resin for effortless evening elegance. Sample demonstration listing.",
+        "Long-lasting luxury Eau de Parfum balancing spiced bergamot, rich saffron, smooth sandalwood, and warm amber resin for effortless evening elegance.",
       price: 68000,
       deliveryFee: 0,
       options: ["100ml Eau de Parfum"],
@@ -256,7 +256,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: "Arabian Musk Roll-On Fragrance Oils (Set of 3)",
       description:
-        "Alcohol-free concentrated perfume oil trio (12ml each) featuring White Musk, Honey Oud, and Soft Vanilla in travel-friendly gold-capped glass roll-on vials. Sample demonstration listing.",
+        "Alcohol-free concentrated perfume oil trio (12ml each) featuring White Musk, Honey Oud, and Soft Vanilla in travel-friendly gold-capped glass roll-on vials.",
       price: 12000,
       deliveryFee: 0,
       options: ["Signature Trio (3 x 12ml)"],
@@ -276,7 +276,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: "Rose Petal Fresh Body Spray (150ml)",
       description:
-        "Light, crisp everyday floral body spray with delicate peony, citrus zest, and clean white musk notes designed for quick daytime freshness. Sample demonstration listing.",
+        "Light, crisp everyday floral body spray with delicate peony, citrus zest, and clean white musk notes designed for quick daytime freshness.",
       price: 14500,
       deliveryFee: 0,
       options: ["Rose Petal", "Pure Cotton"],
@@ -298,7 +298,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: "Structured Quilted Leather Ladies' Handbag",
       description:
-        "Refined diamond-quilted cream top-handle handbag finished with brushed gold turn-lock hardware, spacious lined compartments, and a detachable chain shoulder strap. Sample demonstration listing.",
+        "Refined diamond-quilted cream top-handle handbag finished with brushed gold turn-lock hardware, spacious lined compartments, and a detachable chain shoulder strap.",
       price: 48000,
       deliveryFee: 0,
       options: ["Warm Cream", "Classic Black"],
@@ -318,7 +318,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: "18K Gold-Plated Statement Jewelry Set",
       description:
-        "Tarnish-resistant 18K gold-plated women's jewelry collection pairing textured statement rings and sculpted chain links for both daily wear and special occasions. Sample demonstration listing.",
+        "Tarnish-resistant 18K gold-plated women's jewelry collection pairing textured statement rings and sculpted chain links for both daily wear and special occasions.",
       price: 24500,
       deliveryFee: 0,
       options: ["Gold Complete Set"],
@@ -338,7 +338,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: "Classic Minimalist Ladies' Wristwatch",
       description:
-        "Sleek water-resistant women's quartz wristwatch featuring a clean minimalist dial, polished bezel, and comfortable everyday strap presented in a gift box. Sample demonstration listing.",
+        "Sleek water-resistant women's quartz wristwatch featuring a clean minimalist dial, polished bezel, and comfortable everyday strap presented in a gift box.",
       price: 36000,
       deliveryFee: 0,
       options: ["Classic Leather", "Gold Tone"],
@@ -358,7 +358,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: "Vitamin C Glow Facial Serum (30ml)",
       description:
-        "Lightweight brightening facial serum formulated with stabilized Vitamin C, hyaluronic acid, and botanical extracts to even skin tone and boost daily radiance. Sample demonstration listing.",
+        "Lightweight brightening facial serum formulated with stabilized Vitamin C, hyaluronic acid, and botanical extracts to even skin tone and boost daily radiance.",
       price: 18500,
       deliveryFee: 0,
       options: ["30ml Dropper Bottle"],
@@ -378,7 +378,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
       name: "Rose Gold Brush & Eyeshadow Makeup Kit",
       description:
-        "Curated beauty kit pairing ultra-soft rose-gold synthetic blending brushes with a pigmented warm-neutral shimmer and matte eyeshadow palette for seamless glam looks. Sample demonstration listing.",
+        "Curated beauty kit pairing ultra-soft rose-gold synthetic blending brushes with a pigmented warm-neutral shimmer and matte eyeshadow palette for seamless glam looks.",
       price: 28500,
       deliveryFee: 0,
       options: ["Warm Nude Edition"],
@@ -395,4 +395,3 @@ export function createDemoShowroomProducts(now: string): Product[] {
     },
   ];
 }
-
