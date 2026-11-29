@@ -1,6 +1,6 @@
 export default function ProductLoading() {
   return (
-    <main className="ref-detail-page">
+    <main className="ref-detail-page" style={{ background: "#ffffff" }}>
       <div className="ref-detail-shell">
         <div
           style={{

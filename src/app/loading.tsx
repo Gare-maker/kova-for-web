@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <div style={{ minHeight: "100vh", background: "#fafaf8" }}>
+    <div style={{ minHeight: "100vh", background: "#ffffff" }}>
       <div
         className="container"
         style={{

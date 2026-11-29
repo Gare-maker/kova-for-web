@@ -40,14 +40,7 @@ export function PaymentBottomSheet({
     product.category.toLowerCase().includes("propert") ||
     product.category.toLowerCase().includes("apartment");
 
-  const [paymentMode, setPaymentMode] = useState<"product" | "property">(
-    isProperty ? "property" : "product"
-  );
-  const [propertyFeeType, setPropertyFeeType] = useState<"inspection" | "agent">(
-    "inspection"
-  );
   const [quantity, setQuantity] = useState(1);
-
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -63,6 +56,20 @@ export function PaymentBottomSheet({
   const [paymentChannel, setPaymentChannel] = useState<
     "Paystack (Card)" | "Paystack (Bank Transfer)"
   >("Paystack (Card)");
+
+  // Reset to a clean initial state every time the sheet opens or product changes
+  useEffect(() => {
+    if (open) {
+      setStep("form");
+      setError(null);
+      setLoading(false);
+    }
+  }, [open, product.id]);
+
+  useEffect(() => {
+    setQuantity(1);
+    setPendingOrder(null);
+  }, [product.id]);
 
   useEffect(() => {
     if (!open) return;
@@ -80,50 +87,36 @@ export function PaymentBottomSheet({
     };
   }, [open, step, loading, onClose]);
 
-  useEffect(() => {
-    setPaymentMode(isProperty ? "property" : "product");
-    setPropertyFeeType("inspection");
-    setQuantity(1);
-    setStep("form");
-    setError(null);
-    setPendingOrder(null);
-  }, [product.id, isProperty]);
-
   if (!open) return null;
 
   const safeMax = Math.max(1, maxQuantity);
-  const inspectionAmount =
+
+  // Property breakdown: Inspection Agent Fee + Caution Fee (where applicable), no Full Amount
+  const baseInspectionFee =
     product.inspectionFee && product.inspectionFee > 0
       ? product.inspectionFee
       : 10000;
-  const agentAmount =
-    product.agentFee && product.agentFee > 0 ? product.agentFee : 17000;
+  const baseAgentFee =
+    product.agentFee && product.agentFee > 0 ? product.agentFee : 0;
+  const inspectionAgentFee = baseInspectionFee + baseAgentFee;
+  const cautionFee =
+    product.cautionFee && product.cautionFee > 0 ? product.cautionFee : 0;
 
-  const paymentCategory: PaymentCategory =
-    paymentMode === "product"
-      ? "product"
-      : propertyFeeType === "inspection"
-      ? "property_inspection"
-      : "property_agent";
+  const paymentCategory: PaymentCategory = isProperty
+    ? "property_inspection_agent"
+    : "product";
 
-  const activeUnitPrice =
-    paymentMode === "product"
-      ? product.price
-      : propertyFeeType === "inspection"
-      ? inspectionAmount
-      : agentAmount;
+  const activeQty = isProperty ? 1 : quantity;
+  const totalPayable = isProperty
+    ? inspectionAgentFee + cautionFee
+    : product.price * activeQty;
 
-  const activeQty = paymentMode === "product" ? quantity : 1;
-  const totalPayable = activeUnitPrice * activeQty;
+  const paymentLabel = isProperty
+    ? cautionFee > 0
+      ? "Inspection Agent Fee & Caution Fee"
+      : "Inspection Agent Fee"
+    : "Product Payment";
 
-  const paymentLabel =
-    paymentMode === "product"
-      ? "Product Payment"
-      : propertyFeeType === "inspection"
-      ? "Property Inspection Fee"
-      : "Property Agent Fee";
-
-  // Step 1 -> Step 2: Validate inputs & move to Order Summary Review
   const handleContinueToReview = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -148,7 +141,6 @@ export function PaymentBottomSheet({
     setStep("review");
   };
 
-  // Step 2 -> Step 3: Proceed to Paystack payment gateway
   const handleProceedToPaystack = async () => {
     setError(null);
     setLoading(true);
@@ -183,7 +175,9 @@ export function PaymentBottomSheet({
       setPendingOrder(data.order);
       setStep("paystack");
     } catch {
-      setError("Network error while connecting to payment gateway. Please try again.");
+      setError(
+        "Network error while connecting to payment gateway. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -223,7 +217,9 @@ export function PaymentBottomSheet({
 
   const headerTitle =
     step === "form"
-      ? "Enter Payment Details"
+      ? isProperty
+        ? "Inspection Agent Fee Payment"
+        : "Enter Payment Details"
       : step === "review"
       ? "Review Your Order"
       : step === "paystack"
@@ -293,7 +289,7 @@ export function PaymentBottomSheet({
 
           {step === "form" && (
             <>
-              {/* Compact Item Strip */}
+              {/* Compact Item Summary Strip */}
               <div className="kova-sheet-item">
                 <img
                   src={product.images[0] || "/listings/smartphone.jpg"}
@@ -303,10 +299,9 @@ export function PaymentBottomSheet({
                 <div className="kova-sheet-item__info">
                   <div className="kova-sheet-item__name">{product.name}</div>
                   <div className="kova-sheet-item__meta">
-                    {formatNaira(activeUnitPrice)}
-                    {paymentMode === "product"
-                      ? ` × ${activeQty}`
-                      : ` · ${paymentLabel}`}
+                    {isProperty
+                      ? "Inspection Agent Fee"
+                      : `${formatNaira(product.price)} × ${activeQty}`}
                   </div>
                 </div>
                 <div className="kova-sheet-item__total">
@@ -315,51 +310,27 @@ export function PaymentBottomSheet({
               </div>
 
               <form id="kova-sheet-form" onSubmit={handleContinueToReview}>
+                {/* Property Payment Breakdown (Inspection Agent Fee + Caution Fee where applicable, NO Full Amount) */}
                 {isProperty ? (
-                  <div className="kova-sheet-fee-row">
-                    <button
-                      type="button"
-                      className={`kova-sheet-choice ${
-                        paymentMode === "property" &&
-                        propertyFeeType === "inspection"
-                          ? "kova-sheet-choice--active"
-                          : ""
-                      }`}
-                      onClick={() => {
-                        setPaymentMode("property");
-                        setPropertyFeeType("inspection");
-                      }}
-                    >
-                      <span>Inspection Fee</span>
-                      <strong>{formatNaira(inspectionAmount)}</strong>
-                    </button>
-                    <button
-                      type="button"
-                      className={`kova-sheet-choice ${
-                        paymentMode === "property" && propertyFeeType === "agent"
-                          ? "kova-sheet-choice--active"
-                          : ""
-                      }`}
-                      onClick={() => {
-                        setPaymentMode("property");
-                        setPropertyFeeType("agent");
-                      }}
-                    >
-                      <span>Agent Fee</span>
-                      <strong>{formatNaira(agentAmount)}</strong>
-                    </button>
-                    <button
-                      type="button"
-                      className={`kova-sheet-choice ${
-                        paymentMode === "product"
-                          ? "kova-sheet-choice--active"
-                          : ""
-                      }`}
-                      onClick={() => setPaymentMode("product")}
-                    >
-                      <span>Full Amount</span>
-                      <strong>{formatNaira(product.price)}</strong>
-                    </button>
+                  <div className="kova-prop-breakdown">
+                    <div className="kova-prop-breakdown__row">
+                      <span>Inspection Agent Fee</span>
+                      <strong>{formatNaira(inspectionAgentFee)}</strong>
+                    </div>
+                    {cautionFee > 0 && (
+                      <div className="kova-prop-breakdown__row">
+                        <span>Caution Fee</span>
+                        <strong>{formatNaira(cautionFee)}</strong>
+                      </div>
+                    )}
+                    <div className="kova-prop-breakdown__row kova-prop-breakdown__row--total">
+                      <span>Total Payable</span>
+                      <strong>{formatNaira(totalPayable)}</strong>
+                    </div>
+                    <p className="kova-prop-breakdown__note">
+                      This charge covers the Inspection Agent Fee
+                      {cautionFee > 0 ? " and applicable Caution Fee" : ""}.
+                    </p>
                   </div>
                 ) : (
                   <div className="kova-sheet-qty-row">
@@ -400,7 +371,7 @@ export function PaymentBottomSheet({
                   <input
                     id="sheet-full-name"
                     className="form-input"
-                    placeholder="e.g. Chinedu Okeke"
+                    placeholder="Enter your full name"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     autoComplete="name"
@@ -433,7 +404,7 @@ export function PaymentBottomSheet({
                       id="sheet-phone"
                       type="tel"
                       className="form-input"
-                      placeholder="e.g. 0803 456 7890"
+                      placeholder="0803 456 7890"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       autoComplete="tel"
@@ -451,7 +422,7 @@ export function PaymentBottomSheet({
                     <input
                       id="sheet-address"
                       className="form-input kova-input-with-icon"
-                      placeholder="e.g. 14 Admiralty Way, Lekki Phase 1, Lagos"
+                      placeholder="Street address, area and city"
                       value={deliveryAddress}
                       onChange={(e) => setDeliveryAddress(e.target.value)}
                       autoComplete="street-address"
@@ -460,14 +431,14 @@ export function PaymentBottomSheet({
                   </div>
                 </div>
 
-                <div className="form-group" style={{ marginBottom: "0.2rem" }}>
+                <div className="form-group" style={{ marginBottom: "0.25rem" }}>
                   <label className="form-label" htmlFor="sheet-notes">
                     Delivery Notes (Optional)
                   </label>
                   <input
                     id="sheet-notes"
                     className="form-input"
-                    placeholder="e.g. Call me upon arrival or preferred option"
+                    placeholder="Optional instructions or landmark"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                   />
@@ -476,19 +447,20 @@ export function PaymentBottomSheet({
                 <div className="kova-sheet-email-note">
                   <Mail size={13} aria-hidden="true" />
                   <span>
-                    No account needed. You&apos;ll review your order before
-                    payment and receive a PDF receipt by email.
+                    Review your details on the next step before proceeding to
+                    Paystack. A PDF receipt is emailed automatically after
+                    payment.
                   </span>
                 </div>
               </form>
             </>
           )}
 
-          {/* Step 2: Clean Order Summary Review before Paystack */}
+          {/* Step 2: Order Summary Review before Paystack */}
           {step === "review" && (
             <div className="kova-review-panel">
               <div className="kova-review-section">
-                <div className="kova-review-heading">Order Summary</div>
+                <div className="kova-review-heading">Payment Breakdown</div>
                 <div className="kova-review-product">
                   <img
                     src={product.images[0] || "/listings/smartphone.jpg"}
@@ -498,9 +470,9 @@ export function PaymentBottomSheet({
                   <div className="kova-sheet-item__info">
                     <div className="kova-sheet-item__name">{product.name}</div>
                     <div className="kova-sheet-item__meta">
-                      {paymentMode === "product"
-                        ? `Qty ${activeQty} × ${formatNaira(activeUnitPrice)}`
-                        : `${paymentLabel} · Qty 1`}
+                      {isProperty
+                        ? "Inspection Agent Fee"
+                        : `Qty ${activeQty} × ${formatNaira(product.price)}`}
                     </div>
                   </div>
                   <div className="kova-sheet-item__total">
@@ -513,14 +485,31 @@ export function PaymentBottomSheet({
                     <span>Business</span>
                     <strong>{displayName}</strong>
                   </div>
-                  <div className="kova-review-row">
-                    <span>Unit Price</span>
-                    <strong>{formatNaira(activeUnitPrice)}</strong>
-                  </div>
-                  <div className="kova-review-row">
-                    <span>Quantity</span>
-                    <strong>{activeQty}</strong>
-                  </div>
+                  {isProperty ? (
+                    <>
+                      <div className="kova-review-row">
+                        <span>Inspection Agent Fee</span>
+                        <strong>{formatNaira(inspectionAgentFee)}</strong>
+                      </div>
+                      {cautionFee > 0 && (
+                        <div className="kova-review-row">
+                          <span>Caution Fee</span>
+                          <strong>{formatNaira(cautionFee)}</strong>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <div className="kova-review-row">
+                        <span>Unit Price</span>
+                        <strong>{formatNaira(product.price)}</strong>
+                      </div>
+                      <div className="kova-review-row">
+                        <span>Quantity</span>
+                        <strong>{activeQty}</strong>
+                      </div>
+                    </>
+                  )}
                   <div className="kova-review-row kova-review-row--total">
                     <span>Total Amount</span>
                     <strong>{formatNaira(totalPayable)}</strong>
