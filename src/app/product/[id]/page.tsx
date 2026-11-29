@@ -9,6 +9,7 @@ import {
 } from "@/lib/db";
 import { formatNaira, formatBusinessName } from "@/lib/format";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
+import { ProductDetailShimmerSkeleton } from "@/components/ShimmerSkeletons";
 import { KovaFooter } from "@/components/KovaFooter";
 
 export const dynamic = "force-dynamic";
@@ -87,13 +88,7 @@ export default async function ProductPage({
   const initialReviews = getVendorRatings(result.vendor.id);
 
   return (
-    <Suspense
-      fallback={
-        <div style={{ padding: "3rem", textAlign: "center" }}>
-          Loading details...
-        </div>
-      }
-    >
+    <Suspense fallback={<ProductDetailShimmerSkeleton />}>
       <ProductDetailClient
         product={result.product}
         vendor={result.vendor}

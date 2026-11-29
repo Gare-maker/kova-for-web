@@ -766,26 +766,16 @@ export function createOrderAndReservation(params: {
   const deliveryFee = 0;
   let paymentLabel = "Product Payment";
 
-  if (paymentCategory === "property_inspection_agent") {
-    const inspectionFee =
+  if (paymentCategory === "property_inspection") {
+    unitPrice =
       product.inspectionFee && product.inspectionFee > 0
         ? product.inspectionFee
         : 10000;
-    const agentFee =
-      product.agentFee && product.agentFee > 0 ? product.agentFee : 0;
-    const cautionFee =
-      product.cautionFee && product.cautionFee > 0 ? product.cautionFee : 0;
-    unitPrice = inspectionFee + agentFee + cautionFee;
-    paymentLabel =
-      cautionFee > 0
-        ? "Inspection Agent Fee & Caution Fee"
-        : "Inspection Agent Fee";
-  } else if (paymentCategory === "property_inspection") {
-    unitPrice = product.inspectionFee && product.inspectionFee > 0 ? product.inspectionFee : 10000;
-    paymentLabel = "Inspection Agent Fee";
+    paymentLabel = "Inspection Fee";
   } else if (paymentCategory === "property_agent") {
-    unitPrice = product.agentFee && product.agentFee > 0 ? product.agentFee : 17000;
-    paymentLabel = "Inspection Agent Fee";
+    unitPrice =
+      product.agentFee && product.agentFee > 0 ? product.agentFee : 17000;
+    paymentLabel = "Agent Fee";
   }
 
   const subtotal = unitPrice * qty;

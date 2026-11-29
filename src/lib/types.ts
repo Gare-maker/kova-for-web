@@ -99,8 +99,7 @@ export interface UserAccount {
 export type PaymentCategory =
   | "product"
   | "property_inspection"
-  | "property_agent"
-  | "property_inspection_agent";
+  | "property_agent";
 
 export interface Order {
   id: string;

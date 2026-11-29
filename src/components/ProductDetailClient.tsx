@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -56,12 +56,23 @@ export function ProductDetailClient({
   const searchParams = useSearchParams();
   const [paymentSheetOpen, setPaymentSheetOpen] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(false);
+  const heroImgRef = useRef<HTMLImageElement>(null);
+  const [heroImgLoaded, setHeroImgLoaded] = useState(false);
 
   const displayName = formatBusinessName(vendor.fullName);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     setVideoPlaying(false);
+    if (
+      heroImgRef.current &&
+      heroImgRef.current.complete &&
+      heroImgRef.current.naturalWidth > 0
+    ) {
+      setHeroImgLoaded(true);
+    } else {
+      setHeroImgLoaded(false);
+    }
   }, [product.id]);
 
   const q = searchParams.get("q");
@@ -128,7 +139,11 @@ export function ProductDetailClient({
       <main id="main" className="ref-detail-page">
         <div className="ref-detail-shell">
           {/* 1. Polished Product / Property Media Showcase */}
-          <div className="ref-detail-hero">
+          <div
+            className={`ref-detail-hero ${
+              !videoPlaying && !heroImgLoaded ? "shimmer" : ""
+            }`}
+          >
             {product.isVideo && product.videoUrl ? (
               videoPlaying ? (
                 <video
@@ -148,9 +163,13 @@ export function ProductDetailClient({
                   aria-label={`Play ${product.name} video`}
                 >
                   <img
+                    ref={heroImgRef}
                     src={product.images[0] || "/listings/flat-exterior.jpg"}
                     alt={product.name}
                     decoding="async"
+                    onLoad={() => setHeroImgLoaded(true)}
+                    onError={() => setHeroImgLoaded(true)}
+                    className={heroImgLoaded ? "kova-img-ready" : "kova-img-loading"}
                   />
                   <span className="kova-detail-video-scrim" aria-hidden="true" />
                   <span className="kova-detail-video-play" aria-hidden="true">
@@ -166,9 +185,13 @@ export function ProductDetailClient({
               )
             ) : (
               <img
+                ref={heroImgRef}
                 src={product.images[0] || "/listings/flat-exterior.jpg"}
                 alt={product.name}
                 decoding="async"
+                onLoad={() => setHeroImgLoaded(true)}
+                onError={() => setHeroImgLoaded(true)}
+                className={heroImgLoaded ? "kova-img-ready" : "kova-img-loading"}
               />
             )}
           </div>

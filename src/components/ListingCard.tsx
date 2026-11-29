@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import type { StorefrontProduct } from "./StorefrontClient";
@@ -12,18 +12,33 @@ interface ListingCardProps {
 }
 
 export function ListingCard({ product, href }: ListingCardProps) {
+  const imgRef = useRef<HTMLImageElement>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, []);
+
   const isProp =
     product.category.toLowerCase().includes("propert") ||
     product.category.toLowerCase().includes("apartment");
 
   return (
     <Link href={href} className="ref-listing-card">
-      <div className="ref-listing-card__media">
+      <div
+        className={`ref-listing-card__media ${!loaded ? "shimmer" : ""}`}
+      >
         <img
+          ref={imgRef}
           src={product.images[0] || "/listings/smartphone.jpg"}
           alt={product.name}
           loading="lazy"
           decoding="async"
+          onLoad={() => setLoaded(true)}
+          onError={() => setLoaded(true)}
+          className={loaded ? "kova-img-ready" : "kova-img-loading"}
         />
         {isProp && <span className="kova-prop-badge">Property</span>}
         {product.isVideo && (

@@ -8,6 +8,7 @@ import {
   getEffectiveAvailability,
 } from "@/lib/db";
 import { StorefrontClient } from "@/components/StorefrontClient";
+import { ShowroomShimmerSkeleton } from "@/components/ShimmerSkeletons";
 import { formatBusinessName } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -73,7 +74,7 @@ export default async function VendorStorefrontPage({
   });
 
   return (
-    <Suspense fallback={<div style={{ padding: "2.5rem", textAlign: "center", fontSize: "0.84rem" }}>Loading Showroom...</div>}>
+    <Suspense fallback={<ShowroomShimmerSkeleton />}>
       <StorefrontClient vendor={vendor} products={products} />
     </Suspense>
   );

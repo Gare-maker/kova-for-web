@@ -2623,7 +2623,7 @@ select {
   font-weight: 800;
 }
 
-/* Simplified Property Payment Breakdown (Inspection Agent Fee + Caution Fee) */
+/* Selected Property Payment Summary Box (Inspection Fee OR Agent Fee) */
 .kova-prop-breakdown {
   background: var(--paper-subtle);
   border: 1px solid var(--line);
@@ -2668,4 +2668,206 @@ select {
   font-size: 0.72rem;
   color: var(--muted);
   line-height: 1.45;
+}
+
+/* =========================================================
+   SEPARATE MUTUALLY EXCLUSIVE PROPERTY PAYMENT OPTIONS
+   (INSPECTION FEE OR AGENT FEE — ONE PER TRANSACTION)
+   ========================================================= */
+.kova-prop-options-wrap {
+  margin-bottom: 1rem;
+}
+.kova-prop-options-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-strong);
+  margin-bottom: 0.5rem;
+}
+.kova-prop-options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+  margin-bottom: 0.72rem;
+}
+.kova-prop-option-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.24rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 13px;
+  border: 1.5px solid var(--line-strong);
+  background: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.kova-prop-option-card:hover {
+  border-color: rgba(36, 135, 64, 0.45);
+}
+.kova-prop-option-card--active {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  box-shadow: 0 0 0 3px rgba(36, 135, 64, 0.09);
+}
+.kova-prop-option-card__top {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  width: 100%;
+}
+.kova-prop-option-card__radio {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1.5px solid var(--muted-light);
+  background: #ffffff;
+  flex: none;
+  position: relative;
+  transition: border-color 0.16s ease;
+}
+.kova-prop-option-card--active .kova-prop-option-card__radio {
+  border-color: var(--brand);
+}
+.kova-prop-option-card--active .kova-prop-option-card__radio::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.kova-prop-option-card__name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+.kova-prop-option-card--active .kova-prop-option-card__name {
+  color: var(--forest);
+}
+.kova-prop-option-card__price {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--ink-strong);
+  letter-spacing: -0.01em;
+}
+.kova-prop-option-card--active .kova-prop-option-card__price {
+  color: var(--brand-dark);
+}
+.kova-prop-option-card__hint {
+  font-size: 0.7rem;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+/* =========================================================
+   SMOOTH SHIMMER LOADING EFFECTS
+   ========================================================= */
+.shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #eff1f3;
+  background-image: linear-gradient(
+    100deg,
+    #eff1f3 0%,
+    #eff1f3 36%,
+    #f9fafb 50%,
+    #eff1f3 64%,
+    #eff1f3 100%
+  );
+  background-size: 220% 100%;
+  animation: kovaShimmer 1.35s ease-in-out infinite;
+}
+@keyframes kovaShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    animation: none;
+  }
+}
+
+.kova-img-loading {
+  opacity: 0;
+}
+.kova-img-ready {
+  opacity: 1;
+  transition: opacity 0.24s ease;
+}
+
+.shimmer-page {
+  min-height: 100vh;
+  background: #ffffff;
+  padding-bottom: 4rem;
+}
+.shimmer-profile {
+  padding-top: clamp(2.15rem, 5vw, 3.1rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.shimmer-topbar {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  padding-inline: 0.25rem;
+  margin-bottom: clamp(1rem, 2.6vw, 1.45rem);
+}
+.shimmer-circle-sm {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+.shimmer-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+}
+.shimmer-title-lg {
+  width: 152px;
+  height: 22px;
+  border-radius: 7px;
+  margin-top: 1rem;
+}
+.shimmer-subtitle {
+  width: 190px;
+  height: 13px;
+  border-radius: 6px;
+  margin-top: 0.48rem;
+}
+.shimmer-divider-bar {
+  width: min(210px, 56%);
+  height: 2px;
+  border-radius: 999px;
+  margin: 1.9rem auto 2.15rem;
+}
+.shimmer-card__media {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 22px;
+}
+.shimmer-card__meta {
+  padding: 0.7rem 0.22rem 0.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+}
+.shimmer-line {
+  border-radius: 6px;
+}
+.shimmer-line--title {
+  width: 82%;
+  height: 13px;
+}
+.shimmer-line--price {
+  width: 48%;
+  height: 14px;
+}
+.shimmer-line--desc {
+  width: 94%;
+  height: 11px;
 }

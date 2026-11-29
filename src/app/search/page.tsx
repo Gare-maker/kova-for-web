@@ -7,6 +7,7 @@ import {
   getEffectiveAvailability,
 } from "@/lib/db";
 import { SearchPageClient } from "@/components/SearchPageClient";
+import { SearchShimmerSkeleton } from "@/components/ShimmerSkeletons";
 
 export const dynamic = "force-dynamic";
 
@@ -40,13 +41,7 @@ export default async function SearchPage({
   });
 
   return (
-    <Suspense
-      fallback={
-        <div style={{ padding: "2.5rem", textAlign: "center", fontSize: "0.84rem" }}>
-          Loading search...
-        </div>
-      }
-    >
+    <Suspense fallback={<SearchShimmerSkeleton />}>
       <SearchPageClient
         vendor={vendor}
         products={products}

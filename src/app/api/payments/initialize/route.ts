@@ -9,9 +9,7 @@ export async function POST(req: Request) {
     const quantity = Number(body.quantity ?? 1);
     const rawCat = String(body.paymentCategory ?? "product");
     const paymentCategory: PaymentCategory =
-      rawCat === "property_inspection_agent" ||
-      rawCat === "property_inspection" ||
-      rawCat === "property_agent"
+      rawCat === "property_inspection" || rawCat === "property_agent"
         ? rawCat
         : "product";
     const name = String(body.customer?.name ?? "").trim();

@@ -41,11 +41,17 @@ export function CheckoutClient({
     product.category.toLowerCase().includes("propert") ||
     product.category.toLowerCase().includes("apartment");
 
+  const initialFee: "inspection" | "agent" =
+    searchParams.get("feeType") === "agent" ? "agent" : "inspection";
   const initialQty = Math.min(
     Math.max(1, effectiveRemaining),
     Math.max(1, Number(searchParams.get("qty")) || 1)
   );
 
+  // Mutually exclusive property payment option: Inspection Fee OR Agent Fee only
+  const [propertyFeeType, setPropertyFeeType] = useState<"inspection" | "agent">(
+    initialFee
+  );
   const [quantity, setQuantity] = useState(initialQty);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -100,31 +106,36 @@ export function CheckoutClient({
     };
   }, [verifyRef, router]);
 
-  // Property breakdown: Inspection Agent Fee + Caution Fee (where applicable), NO Full Amount
-  const baseInspectionFee =
+  const inspectionAmount =
     product.inspectionFee && product.inspectionFee > 0
       ? product.inspectionFee
       : 10000;
-  const baseAgentFee =
-    product.agentFee && product.agentFee > 0 ? product.agentFee : 0;
-  const inspectionAgentFee = baseInspectionFee + baseAgentFee;
-  const cautionFee =
-    product.cautionFee && product.cautionFee > 0 ? product.cautionFee : 0;
+  const agentAmount =
+    product.agentFee && product.agentFee > 0 ? product.agentFee : 17000;
 
   const paymentCategory: PaymentCategory = isProperty
-    ? "property_inspection_agent"
+    ? propertyFeeType === "inspection"
+      ? "property_inspection"
+      : "property_agent"
     : "product";
 
   const activeQty = isProperty ? 1 : quantity;
+  const selectedFeeAmount =
+    propertyFeeType === "inspection" ? inspectionAmount : agentAmount;
   const totalPayable = isProperty
-    ? inspectionAgentFee + cautionFee
+    ? selectedFeeAmount
     : product.price * activeQty;
 
   const paymentLabel = isProperty
-    ? cautionFee > 0
-      ? "Inspection Agent Fee & Caution Fee"
-      : "Inspection Agent Fee"
+    ? propertyFeeType === "inspection"
+      ? "Inspection Fee"
+      : "Agent Fee"
     : "Product Payment";
+
+  const selectedPropertyDesc =
+    propertyFeeType === "inspection"
+      ? "One-time fee to schedule and confirm a physical inspection of this property."
+      : "Property agent service fee for handling leasing and documentation.";
 
   const handleContinueToReview = (e: React.FormEvent) => {
     e.preventDefault();
@@ -305,32 +316,79 @@ export function CheckoutClient({
                       className="display display--sm"
                       style={{ marginBottom: "1.1rem" }}
                     >
-                      1. Delivery &amp; Contact Details
+                      1. {isProperty ? "Select Payment Option & Details" : "Delivery & Contact Details"}
                     </h2>
 
                     {isProperty ? (
-                      <div
-                        className="kova-prop-breakdown"
-                        style={{ marginBottom: "1.15rem" }}
-                      >
-                        <div className="kova-prop-breakdown__row">
-                          <span>Inspection Agent Fee</span>
-                          <strong>{formatNaira(inspectionAgentFee)}</strong>
+                      <div className="kova-prop-options-wrap">
+                        <div className="kova-prop-options-label">
+                          Choose one payment option
                         </div>
-                        {cautionFee > 0 && (
-                          <div className="kova-prop-breakdown__row">
-                            <span>Caution Fee</span>
-                            <strong>{formatNaira(cautionFee)}</strong>
+                        <div
+                          className="kova-prop-options-grid"
+                          role="radiogroup"
+                          aria-label="Property payment option"
+                        >
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={propertyFeeType === "inspection"}
+                            className={`kova-prop-option-card ${
+                              propertyFeeType === "inspection"
+                                ? "kova-prop-option-card--active"
+                                : ""
+                            }`}
+                            onClick={() => setPropertyFeeType("inspection")}
+                          >
+                            <div className="kova-prop-option-card__top">
+                              <span className="kova-prop-option-card__radio" aria-hidden="true" />
+                              <span className="kova-prop-option-card__name">
+                                Inspection Fee
+                              </span>
+                            </div>
+                            <strong className="kova-prop-option-card__price">
+                              {formatNaira(inspectionAmount)}
+                            </strong>
+                            <span className="kova-prop-option-card__hint">
+                              Book a property visit
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={propertyFeeType === "agent"}
+                            className={`kova-prop-option-card ${
+                              propertyFeeType === "agent"
+                                ? "kova-prop-option-card--active"
+                                : ""
+                            }`}
+                            onClick={() => setPropertyFeeType("agent")}
+                          >
+                            <div className="kova-prop-option-card__top">
+                              <span className="kova-prop-option-card__radio" aria-hidden="true" />
+                              <span className="kova-prop-option-card__name">
+                                Agent Fee
+                              </span>
+                            </div>
+                            <strong className="kova-prop-option-card__price">
+                              {formatNaira(agentAmount)}
+                            </strong>
+                            <span className="kova-prop-option-card__hint">
+                              Agent service charge
+                            </span>
+                          </button>
+                        </div>
+
+                        <div className="kova-prop-breakdown">
+                          <div className="kova-prop-breakdown__row kova-prop-breakdown__row--total" style={{ borderTop: "none", paddingTop: 0, marginTop: 0 }}>
+                            <span>{paymentLabel}</span>
+                            <strong>{formatNaira(selectedFeeAmount)}</strong>
                           </div>
-                        )}
-                        <div className="kova-prop-breakdown__row kova-prop-breakdown__row--total">
-                          <span>Total Payable</span>
-                          <strong>{formatNaira(totalPayable)}</strong>
+                          <p className="kova-prop-breakdown__note">
+                            {selectedPropertyDesc}
+                          </p>
                         </div>
-                        <p className="kova-prop-breakdown__note">
-                          This charge covers the Inspection Agent Fee
-                          {cautionFee > 0 ? " and applicable Caution Fee" : ""}.
-                        </p>
                       </div>
                     ) : (
                       <div
@@ -462,7 +520,8 @@ export function CheckoutClient({
                       className="ref-make-payment-btn"
                       style={{ marginTop: 0 }}
                     >
-                      Pay {formatNaira(totalPayable)}
+                      Pay {isProperty ? `${paymentLabel} · ` : ""}
+                      {formatNaira(totalPayable)}
                     </button>
                   </form>
                 )}
@@ -482,30 +541,22 @@ export function CheckoutClient({
                         margin: "0 0 0.85rem",
                       }}
                     >
-                      Please review your payment breakdown and details before
-                      proceeding to Paystack.
+                      Please review your selected payment option and details
+                      before proceeding to Paystack.
                     </p>
 
                     <div className="kova-review-section">
-                      <div className="kova-review-heading">Payment Breakdown</div>
+                      <div className="kova-review-heading">Payment Summary</div>
                       <div className="kova-review-rows">
                         <div className="kova-review-row">
                           <span>Listing</span>
                           <strong>{product.name}</strong>
                         </div>
                         {isProperty ? (
-                          <>
-                            <div className="kova-review-row">
-                              <span>Inspection Agent Fee</span>
-                              <strong>{formatNaira(inspectionAgentFee)}</strong>
-                            </div>
-                            {cautionFee > 0 && (
-                              <div className="kova-review-row">
-                                <span>Caution Fee</span>
-                                <strong>{formatNaira(cautionFee)}</strong>
-                              </div>
-                            )}
-                          </>
+                          <div className="kova-review-row">
+                            <span>Selected Option</span>
+                            <strong>{paymentLabel}</strong>
+                          </div>
                         ) : (
                           <>
                             <div className="kova-review-row">
@@ -605,7 +656,7 @@ export function CheckoutClient({
                             fontWeight: 600,
                           }}
                         >
-                          Paystack Secure Checkout
+                          {pendingOrder.paymentLabel}
                         </div>
                         <div
                           className="display display--sm"
@@ -697,6 +748,15 @@ export function CheckoutClient({
                       We&apos;re verifying your transaction with Paystack and
                       sending your receipt.
                     </p>
+                    <div
+                      className="shimmer"
+                      style={{
+                        height: 6,
+                        width: 200,
+                        borderRadius: 999,
+                        margin: "1.2rem auto 0",
+                      }}
+                    />
                   </div>
                 )}
               </div>
@@ -771,32 +831,17 @@ export function CheckoutClient({
                   }}
                 >
                   {isProperty ? (
-                    <>
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                        }}
-                      >
-                        <span style={{ color: "var(--muted)" }}>
-                          Inspection Agent Fee
-                        </span>
-                        <strong>{formatNaira(inspectionAgentFee)}</strong>
-                      </div>
-                      {cautionFee > 0 && (
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                          }}
-                        >
-                          <span style={{ color: "var(--muted)" }}>
-                            Caution Fee
-                          </span>
-                          <strong>{formatNaira(cautionFee)}</strong>
-                        </div>
-                      )}
-                    </>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <span style={{ color: "var(--muted)" }}>
+                        {paymentLabel}
+                      </span>
+                      <strong>{formatNaira(selectedFeeAmount)}</strong>
+                    </div>
                   ) : (
                     <div
                       style={{

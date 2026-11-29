@@ -7,6 +7,7 @@ import {
   getEffectiveAvailability,
 } from "@/lib/db";
 import { CheckoutClient } from "@/components/CheckoutClient";
+import { CheckoutShimmerSkeleton } from "@/components/ShimmerSkeletons";
 import { KovaFooter } from "@/components/KovaFooter";
 
 export const dynamic = "force-dynamic";
@@ -50,13 +51,7 @@ export default async function CheckoutPage({
   const avail = getEffectiveAvailability(db, result.product);
 
   return (
-    <Suspense
-      fallback={
-        <div style={{ padding: "3rem", textAlign: "center" }}>
-          Loading checkout...
-        </div>
-      }
-    >
+    <Suspense fallback={<CheckoutShimmerSkeleton />}>
       <CheckoutClient
         product={result.product}
         vendor={result.vendor}
