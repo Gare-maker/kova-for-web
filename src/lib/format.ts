@@ -4,7 +4,7 @@ export const KOVA_PLAY_STORE_URL =
 
 export function formatBusinessName(name: string | null | undefined): string {
   const clean = (name ?? "").trim().replace(/^@+/, "");
-  return clean ? `@${clean}` : "@Zara Blue";
+  return clean ? `@${clean}` : "@NoviMart";
 }
 
 export function formatNaira(amount: number): string {

@@ -25,22 +25,18 @@ export function ListingCard({ product, href }: ListingCardProps) {
           loading="lazy"
           decoding="async"
         />
-        {isProp ? (
-          <span className="kova-prop-badge">Property</span>
-        ) : (
-          <span className="kova-cond-badge">{product.condition}</span>
-        )}
+        {isProp && <span className="kova-prop-badge">Property</span>}
         {product.isVideo && (
           <>
             <span className="ref-video-play-dot" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="#fff">
                 <path d="M8 5v14l11-7z" />
               </svg>
             </span>
             <span className="ref-video-pill" aria-label="Video listing">
               <svg
-                width="9"
-                height="9"
+                width="8"
+                height="8"
                 viewBox="0 0 24 24"
                 fill="#fff"
                 aria-hidden="true"
@@ -81,4 +77,3 @@ export function ListingCard({ product, href }: ListingCardProps) {
     </Link>
   );
 }
-

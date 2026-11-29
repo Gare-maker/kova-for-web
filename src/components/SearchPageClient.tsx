@@ -27,11 +27,10 @@ export function SearchPageClient({
   const didMountRef = useRef(false);
 
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
-  const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const displayName = formatBusinessName(vendor.fullName);
 
   const fallbackHref =
-    storeParam && storeParam.toLowerCase() !== "zarablue"
+    storeParam && storeParam.toLowerCase() !== "novimart"
       ? `/store/${encodeURIComponent(vendor.username)}`
       : "/";
 
@@ -40,7 +39,7 @@ export function SearchPageClient({
     router.prefetch(fallbackHref);
   }, [router, fallbackHref]);
 
-  // Keep URL query synced smoothly without history stack clutter
+  // Keep URL query synced cleanly
   useEffect(() => {
     if (!didMountRef.current) {
       didMountRef.current = true;
@@ -60,19 +59,12 @@ export function SearchPageClient({
     return () => window.clearTimeout(timer);
   }, [query, storeParam]);
 
-  const categories = useMemo(() => {
-    const unique = new Set<string>();
-    for (const p of products) {
-      if (p.category) unique.add(p.category);
-    }
-    return ["All", ...Array.from(unique)];
-  }, [products]);
+  const trimmedQuery = query.trim();
 
   const filteredProducts = useMemo(() => {
-    const byQuery = filterShowroomProducts(products, query);
-    if (selectedCategory === "All") return byQuery;
-    return byQuery.filter((p) => p.category === selectedCategory);
-  }, [products, query, selectedCategory]);
+    if (!trimmedQuery) return [];
+    return filterShowroomProducts(products, trimmedQuery);
+  }, [products, trimmedQuery]);
 
   const handleBack = () => {
     if (
@@ -87,7 +79,6 @@ export function SearchPageClient({
     router.push(fallbackHref);
   };
 
-  const trimmedQuery = query.trim();
   const itemQueryString = trimmedQuery
     ? `?from=search&q=${encodeURIComponent(trimmedQuery)}`
     : "?from=search";
@@ -95,7 +86,7 @@ export function SearchPageClient({
   return (
     <>
       <main id="main" className="search-page">
-        {/* Prominent Sticky Top Search Header with Back Button */}
+        {/* Clean Minimal Sticky Search Header with Back Button */}
         <div className="search-page__bar">
           <div className="container search-page__bar-inner">
             <button
@@ -104,7 +95,7 @@ export function SearchPageClient({
               className="search-page__back"
               aria-label="Go back"
             >
-              <ArrowLeft size={19} strokeWidth={2} />
+              <ArrowLeft size={20} strokeWidth={1.9} />
             </button>
 
             <form
@@ -115,7 +106,11 @@ export function SearchPageClient({
               }}
               className="search-page__form"
             >
-              <Search size={17} className="search-page__input-icon" aria-hidden="true" />
+              <Search
+                size={17}
+                className="search-page__input-icon"
+                aria-hidden="true"
+              />
               <input
                 ref={inputRef}
                 type="search"
@@ -130,8 +125,8 @@ export function SearchPageClient({
                     }
                   }
                 }}
-                placeholder={`Search ${displayName}...`}
-                aria-label={`Search listings in ${displayName}`}
+                placeholder={`Search products in ${displayName}...`}
+                aria-label={`Search products in ${displayName}`}
                 autoComplete="off"
                 enterKeyHint="search"
                 className="search-page__input"
@@ -153,97 +148,56 @@ export function SearchPageClient({
           </div>
         </div>
 
-        {/* Category Filter Strip & Dynamic Results */}
+        {/* Minimal Search Results Area (No Category Lists or Category Browsing) */}
         <section className="container search-page__content">
-          {categories.length > 2 && (
-            <div className="search-page__chips" role="tablist" aria-label="Filter by category">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  role="tab"
-                  aria-selected={selectedCategory === cat}
-                  className={`search-page__chip ${
-                    selectedCategory === cat ? "search-page__chip--active" : ""
-                  }`}
-                  onClick={() => setSelectedCategory(cat)}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className="search-page__meta" role="status" aria-live="polite">
-            {trimmedQuery ? (
-              <span>
-                Showing <strong>{filteredProducts.length}</strong>{" "}
-                {filteredProducts.length === 1 ? "result" : "results"} for &ldquo;
-                {trimmedQuery}&rdquo;
-              </span>
-            ) : (
-              <span>
-                {selectedCategory === "All"
-                  ? `All listings from ${displayName}`
-                  : selectedCategory}{" "}
-                · <strong>{filteredProducts.length}</strong>
-              </span>
-            )}
-            {(trimmedQuery || selectedCategory !== "All") && (
-              <button
-                type="button"
-                className="ref-search-status__clear"
-                onClick={() => {
-                  setQuery("");
-                  setSelectedCategory("All");
-                  inputRef.current?.focus();
-                }}
-              >
-                Reset
-              </button>
-            )}
-          </div>
-
-          {filteredProducts.length === 0 ? (
-            <div className="empty-state">
-              <Search size={26} style={{ marginInline: "auto" }} />
-              <h3>
-                No listings found
-                {trimmedQuery ? ` matching “${trimmedQuery}”` : ""}.
-              </h3>
-              <p>
-                Try another keyword or{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery("");
-                    setSelectedCategory("All");
-                    inputRef.current?.focus();
-                  }}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    color: "var(--brand)",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    textDecoration: "underline",
-                  }}
-                >
-                  show all listings
-                </button>
-                .
+          {!trimmedQuery ? (
+            <div className="search-page__prompt">
+              <div className="search-page__prompt-icon" aria-hidden="true">
+                <Search size={22} strokeWidth={1.8} />
+              </div>
+              <h1 className="search-page__prompt-title">Search {displayName}</h1>
+              <p className="search-page__prompt-desc">
+                Type a product name or keyword above to find matching items.
               </p>
             </div>
           ) : (
-            <div className="ref-listing-grid">
-              {filteredProducts.map((product) => (
-                <ListingCard
-                  key={product.id}
-                  product={product}
-                  href={`/product/${product.id}${itemQueryString}`}
-                />
-              ))}
-            </div>
+            <>
+              <div className="search-page__meta" role="status" aria-live="polite">
+                <span>
+                  Showing <strong>{filteredProducts.length}</strong>{" "}
+                  {filteredProducts.length === 1 ? "result" : "results"} for
+                  &ldquo;{trimmedQuery}&rdquo;
+                </span>
+                <button
+                  type="button"
+                  className="ref-search-status__clear"
+                  onClick={() => {
+                    setQuery("");
+                    inputRef.current?.focus();
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
+
+              {filteredProducts.length === 0 ? (
+                <div className="empty-state">
+                  <Search size={24} style={{ marginInline: "auto" }} />
+                  <h3>No products found for &ldquo;{trimmedQuery}&rdquo;</h3>
+                  <p>Try a different keyword or check your spelling.</p>
+                </div>
+              ) : (
+                <div className="ref-listing-grid">
+                  {filteredProducts.map((product) => (
+                    <ListingCard
+                      key={product.id}
+                      product={product}
+                      href={`/product/${product.id}${itemQueryString}`}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </section>
       </main>
@@ -252,4 +206,3 @@ export function SearchPageClient({
     </>
   );
 }
-

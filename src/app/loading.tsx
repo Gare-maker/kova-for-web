@@ -70,10 +70,9 @@ export default function Loading() {
             <div key={i}>
               <div
                 style={{
-                  aspectRatio: "1 / 1.12",
-                  borderRadius: 18,
+                  aspectRatio: "1 / 1",
+                  borderRadius: 22,
                   background: "#eef0ec",
-                  border: "1px solid rgba(28, 33, 32, 0.06)",
                 }}
               />
               <div

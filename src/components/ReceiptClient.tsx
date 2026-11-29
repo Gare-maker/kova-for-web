@@ -31,7 +31,7 @@ export function ReceiptClient({ receipt }: { receipt: Receipt }) {
   };
 
   const vendorBackHref =
-    receipt.vendorUsername.toLowerCase() === "zarablue"
+    receipt.vendorUsername.toLowerCase() === "novimart"
       ? "/"
       : `/store/${encodeURIComponent(receipt.vendorUsername)}`;
 

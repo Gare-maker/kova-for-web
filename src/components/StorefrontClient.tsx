@@ -63,7 +63,7 @@ export function StorefrontClient({
 
   const displayName = formatBusinessName(vendor.fullName);
   const isDefaultStore =
-    basePath === "/" || vendor.username.toLowerCase() === "zarablue";
+    basePath === "/" || vendor.username.toLowerCase() === "novimart";
   const searchHref = isDefaultStore
     ? "/search"
     : `/search?store=${encodeURIComponent(vendor.username)}`;

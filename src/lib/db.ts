@@ -316,33 +316,41 @@ function ensureDbFile(): KovaDatabase {
         v.stats.views = 4800;
       }
     }
-    // Hydrate separate demo Showroom vendor & listings without modifying existing vendor data
+    // Hydrate separate demo Showroom vendor & diverse listings without modifying legacy vendor data
     const nowHydrate = new Date().toISOString();
+    const freshDemoVendor = createDemoShowroomVendor();
     const existingDemo = parsed.vendors.find(
       (v) => v.id === DEMO_SHOWROOM_VENDOR_ID
     );
     if (!existingDemo) {
-      parsed.vendors.push(createDemoShowroomVendor());
+      parsed.vendors.push(freshDemoVendor);
     } else {
-      existingDemo.fullName = "@Zara Blue";
-      existingDemo.username = "ZaraBlue";
-      existingDemo.avatarUrl = "/demo/zara-blue-brand.jpg";
+      existingDemo.fullName = freshDemoVendor.fullName;
+      existingDemo.username = freshDemoVendor.username;
+      existingDemo.role = freshDemoVendor.role;
+      existingDemo.categoryBadge = freshDemoVendor.categoryBadge;
+      existingDemo.avatarUrl = freshDemoVendor.avatarUrl;
+      existingDemo.bio = freshDemoVendor.bio;
     }
+
+    const freshDemoProducts = createDemoShowroomProducts(nowHydrate);
+    const freshDemoIds = new Set(freshDemoProducts.map((p) => p.id));
+    // Remove superseded old demo-* hair-only items for this demo vendor, preserving legacy vendor items
+    parsed.products = parsed.products.filter(
+      (p) =>
+        p.vendorId !== DEMO_SHOWROOM_VENDOR_ID || freshDemoIds.has(p.id)
+    );
     const existingById = new Map(parsed.products.map((p) => [p.id, p]));
-    for (const p of createDemoShowroomProducts(nowHydrate)) {
+    for (const p of freshDemoProducts) {
       const existingProd = existingById.get(p.id);
       if (!existingProd) {
         parsed.products.push(p);
       } else {
-        if (p.isVideo && p.videoUrl && !existingProd.videoUrl) {
+        existingProd.images = p.images;
+        existingProd.description = p.description;
+        if (p.isVideo && p.videoUrl) {
           existingProd.isVideo = true;
           existingProd.videoUrl = p.videoUrl;
-        }
-        if (
-          existingProd.description.includes("Sample demonstration listing.") ||
-          existingProd.description.includes("Sample property preview.")
-        ) {
-          existingProd.description = p.description;
         }
       }
     }
@@ -651,7 +659,7 @@ export function getVendorByUsername(username: string): Vendor | null {
       slugifyUsername(v.username) === slug ||
       v.id.toLowerCase() === decoded ||
       (v.id === DEMO_SHOWROOM_VENDOR_ID &&
-        (slug === "zaraglow" || slug === "zarablue"))
+        (slug === "novimart" || slug === "zaraglow" || slug === "zarablue"))
   );
   if (!vendor || !vendor.eligible) return null;
   return vendor;

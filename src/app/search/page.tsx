@@ -22,8 +22,7 @@ export default async function SearchPage({
   const sp = await searchParams;
   const vendor =
     (sp.store ? getVendorByUsername(sp.store) : null) ??
-    getVendorByUsername("ZaraBlue") ??
-    getVendorByUsername("ZaraGlow") ??
+    getVendorByUsername("NoviMart") ??
     getVendorByUsername("MichealH");
 
   if (!vendor) {
