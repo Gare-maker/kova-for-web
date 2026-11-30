@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, ShoppingBag } from "lucide-react";
+import { ArrowRight, Search, ShoppingBag } from "lucide-react";
 import type { Vendor, Product } from "@/lib/types";
 import { getInitials, formatBusinessName } from "@/lib/format";
+import { groupProductsByCategory } from "@/lib/categories";
 import { KovaFooter } from "./KovaFooter";
 import { ListingCard } from "./ListingCard";
 import { RateVendorModal } from "./RateVendorModal";
@@ -67,6 +68,18 @@ export function StorefrontClient({
   const searchHref = isDefaultStore
     ? "/search"
     : `/search?store=${encodeURIComponent(vendor.username)}`;
+
+  const categoryGroups = useMemo(
+    () => groupProductsByCategory(products),
+    [products]
+  );
+
+  const getCategoryHref = (slug: string) =>
+    isDefaultStore
+      ? `/category/${encodeURIComponent(slug)}`
+      : `/category/${encodeURIComponent(slug)}?store=${encodeURIComponent(
+          vendor.username
+        )}`;
 
   useEffect(() => {
     router.prefetch(searchHref);
@@ -136,22 +149,62 @@ export function StorefrontClient({
           </div>
         </section>
 
-        {/* Clean Borderless Product & Property Listing Grid */}
-        <section className="container ref-listings-section ref-listings-section--minimal">
-          {products.length === 0 ? (
+        {/* Airbnb-Inspired Product Category Sections */}
+        <section
+          className="container ref-listings-section ref-listings-section--minimal"
+          aria-label="Product categories"
+        >
+          {categoryGroups.length === 0 ? (
             <div className="empty-state">
               <ShoppingBag size={26} style={{ marginInline: "auto" }} />
               <h3>This Showroom has no listings yet.</h3>
               <p>Check back soon for new products and properties.</p>
             </div>
           ) : (
-            <div className="ref-listing-grid">
-              {products.map((product) => (
-                <ListingCard
-                  key={product.id}
-                  product={product}
-                  href={`/product/${product.id}`}
-                />
+            <div className="category-sections">
+              {categoryGroups.map((group) => (
+                <section
+                  key={group.slug}
+                  className="category-section"
+                  aria-labelledby={`cat-heading-${group.slug}`}
+                >
+                  <Link
+                    href={getCategoryHref(group.slug)}
+                    prefetch={true}
+                    className="category-section__header"
+                    aria-label={`View all products in ${group.name}`}
+                  >
+                    <h2
+                      id={`cat-heading-${group.slug}`}
+                      className="category-section__title"
+                    >
+                      {group.name}
+                    </h2>
+                    <span
+                      className="category-section__arrow"
+                      aria-hidden="true"
+                    >
+                      <ArrowRight size={15} strokeWidth={2.1} />
+                    </span>
+                  </Link>
+
+                  <div
+                    className={`category-shelf ${
+                      group.products.length <= 2
+                        ? "category-shelf--compact"
+                        : ""
+                    }`}
+                  >
+                    {group.products.map((product) => (
+                      <div key={product.id} className="category-shelf__item">
+                        <ListingCard
+                          product={product}
+                          href={`/product/${product.id}`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </section>
               ))}
             </div>
           )}

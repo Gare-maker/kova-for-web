@@ -76,9 +76,12 @@ export function ProductDetailClient({
   }, [product.id]);
 
   const q = searchParams.get("q");
-  const fromSearch = searchParams.get("from") === "search";
+  const fromParam = searchParams.get("from");
+  const categoryParam = searchParams.get("category");
+  const fromSearch = fromParam === "search";
+  const fromCategory = fromParam === "category" && Boolean(categoryParam);
   const vendorBasePath =
-    vendor.username.toLowerCase() === "zarablue"
+    vendor.username.toLowerCase() === "novimart"
       ? "/"
       : `/store/${encodeURIComponent(vendor.username)}`;
   const backHref = fromSearch
@@ -93,7 +96,19 @@ export function ProductDetailClient({
           ? `?store=${encodeURIComponent(vendor.username)}`
           : ""
       }`
+    : fromCategory && categoryParam
+    ? `/category/${encodeURIComponent(categoryParam)}${
+        vendorBasePath !== "/"
+          ? `?store=${encodeURIComponent(vendor.username)}`
+          : ""
+      }`
     : vendorBasePath;
+
+  const backLabel = fromSearch
+    ? "Back to Search"
+    : fromCategory
+    ? `Back to ${product.category}`
+    : "Back to Showroom";
 
   useEffect(() => {
     router.prefetch(backHref);
@@ -107,7 +122,11 @@ export function ProductDetailClient({
       new URL(document.referrer).origin === window.location.origin
     ) {
       const refPath = new URL(document.referrer).pathname;
-      if (refPath === vendorBasePath || refPath === "/search") {
+      if (
+        refPath === vendorBasePath ||
+        refPath === "/search" ||
+        refPath.startsWith("/category/")
+      ) {
         e.preventDefault();
         router.back();
       }
@@ -129,7 +148,7 @@ export function ProductDetailClient({
             className="kova-subbar__left"
           >
             <ArrowLeft size={16} />
-            <span>{fromSearch ? "Back to Search" : "Back to Showroom"}</span>
+            <span>{backLabel}</span>
           </Link>
 
           <span className="kova-subbar__vendor">{displayName}</span>

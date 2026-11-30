@@ -18,8 +18,64 @@ export function ShowroomShimmerSkeleton() {
       </div>
 
       <div className="container">
+        <div className="category-sections">
+          {Array.from({ length: 2 }).map((_, sIdx) => (
+            <div key={sIdx} className="category-section">
+              <div className="shimmer-cat-header">
+                <div
+                  className="shimmer"
+                  style={{ width: sIdx === 0 ? 156 : 182, height: 22, borderRadius: 7 }}
+                />
+                <div
+                  className="shimmer"
+                  style={{ width: 34, height: 34, borderRadius: "50%" }}
+                />
+              </div>
+              <div className="ref-listing-grid">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="shimmer-card">
+                    <div className="shimmer shimmer-card__media" />
+                    <div className="shimmer-card__meta">
+                      <div className="shimmer shimmer-line shimmer-line--title" />
+                      <div className="shimmer shimmer-line shimmer-line--price" />
+                      <div className="shimmer shimmer-line shimmer-line--desc" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CategoryShimmerSkeleton() {
+  return (
+    <div
+      className="shimmer-page"
+      aria-busy="true"
+      aria-label="Loading category listings"
+    >
+      <div className="category-page__bar">
+        <div className="container category-page__bar-inner">
+          <div className="shimmer" style={{ width: 88, height: 34, borderRadius: 999 }} />
+          <div className="shimmer" style={{ width: 108, height: 18, borderRadius: 999 }} />
+        </div>
+      </div>
+
+      <div className="container category-page__content">
+        <div className="category-page__header">
+          <div className="shimmer" style={{ width: 210, height: 28, borderRadius: 8 }} />
+          <div
+            className="shimmer"
+            style={{ width: 130, height: 14, borderRadius: 6, marginTop: "0.45rem" }}
+          />
+        </div>
+
         <div className="ref-listing-grid">
-          {Array.from({ length: 8 }).map((_, i) => (
+          {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="shimmer-card">
               <div className="shimmer shimmer-card__media" />
               <div className="shimmer-card__meta">

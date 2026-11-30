@@ -331,6 +331,7 @@ function ensureDbFile(): KovaDatabase {
       existingDemo.categoryBadge = freshDemoVendor.categoryBadge;
       existingDemo.avatarUrl = freshDemoVendor.avatarUrl;
       existingDemo.bio = freshDemoVendor.bio;
+      existingDemo.stats.posts = freshDemoVendor.stats.posts;
     }
 
     const freshDemoProducts = createDemoShowroomProducts(nowHydrate);
@@ -348,6 +349,7 @@ function ensureDbFile(): KovaDatabase {
       } else {
         existingProd.images = p.images;
         existingProd.description = p.description;
+        existingProd.category = p.category;
         if (p.isVideo && p.videoUrl) {
           existingProd.isVideo = true;
           existingProd.videoUrl = p.videoUrl;

@@ -68,9 +68,9 @@ export function ListingCard({ product, href }: ListingCardProps) {
       </div>
 
       <div className="ref-listing-card__meta">
-        <h2 className="ref-listing-card__title" title={product.name}>
+        <h3 className="ref-listing-card__title" title={product.name}>
           {product.name}
-        </h2>
+        </h3>
         <div className="ref-listing-card__price">
           {formatNaira(product.price)}
           {product.pricePeriod ? (
