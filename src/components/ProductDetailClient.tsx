@@ -15,7 +15,7 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import type { Vendor, Product, VendorRating } from "@/lib/types";
-import { formatNaira, formatBusinessName } from "@/lib/format";
+import { formatNaira, formatBusinessName, formatListingTitle } from "@/lib/format";
 import {
   formatCategoryNameFromSlug,
   getListingDisplayCategory,
@@ -66,6 +66,7 @@ export function ProductDetailClient({
   const [heroImgLoaded, setHeroImgLoaded] = useState(false);
 
   const displayName = formatBusinessName(vendor.fullName);
+  const displayTitle = formatListingTitle(product);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -170,19 +171,19 @@ export function ProductDetailClient({
                   autoPlay
                   playsInline
                   preload="auto"
-                  aria-label={`${product.name} product video`}
+                  aria-label={`${displayTitle} product video`}
                 />
               ) : (
                 <button
                   type="button"
                   className="kova-detail-video-trigger"
                   onClick={() => setVideoPlaying(true)}
-                  aria-label={`Play ${product.name} video`}
+                  aria-label={`Play ${displayTitle} video`}
                 >
                   <img
                     ref={heroImgRef}
                     src={product.images[0] || "/listings/flat-exterior.jpg"}
-                    alt={product.name}
+                    alt={displayTitle}
                     decoding="async"
                     onLoad={() => setHeroImgLoaded(true)}
                     onError={() => setHeroImgLoaded(true)}
@@ -204,7 +205,7 @@ export function ProductDetailClient({
               <img
                 ref={heroImgRef}
                 src={product.images[0] || "/listings/flat-exterior.jpg"}
-                alt={product.name}
+                alt={displayTitle}
                 decoding="async"
                 onLoad={() => setHeroImgLoaded(true)}
                 onError={() => setHeroImgLoaded(true)}
@@ -229,7 +230,7 @@ export function ProductDetailClient({
                 )}
               </div>
 
-              <h1 className="ref-detail-title">{product.name}</h1>
+              <h1 className="ref-detail-title">{displayTitle}</h1>
 
               <hr className="ref-detail-title-divider" />
 

@@ -16,7 +16,7 @@ import {
   Mail,
 } from "lucide-react";
 import type { Product, Vendor, Order, PaymentCategory } from "@/lib/types";
-import { formatNaira, formatBusinessName } from "@/lib/format";
+import { formatNaira, formatBusinessName, formatListingTitle } from "@/lib/format";
 import { KovaFooter } from "./KovaFooter";
 
 interface CheckoutClientProps {
@@ -36,6 +36,7 @@ export function CheckoutClient({
   const searchParams = useSearchParams();
   const verifyRef = searchParams.get("verify");
   const displayName = formatBusinessName(vendor.fullName);
+  const displayTitle = formatListingTitle(product);
 
   const isProperty =
     product.category.toLowerCase().includes("propert") ||
@@ -550,7 +551,7 @@ export function CheckoutClient({
                       <div className="kova-review-rows">
                         <div className="kova-review-row">
                           <span>Listing</span>
-                          <strong>{product.name}</strong>
+                          <strong>{displayTitle}</strong>
                         </div>
                         {isProperty ? (
                           <div className="kova-review-row">
@@ -780,7 +781,7 @@ export function CheckoutClient({
                 >
                   <img
                     src={product.images[0] || "/listings/smartphone.jpg"}
-                    alt={product.name}
+                    alt={displayTitle}
                     style={{
                       width: 60,
                       height: 60,
@@ -798,7 +799,7 @@ export function CheckoutClient({
                         lineHeight: 1.32,
                       }}
                     >
-                      {product.name}
+                      {displayTitle}
                     </div>
                     <div
                       style={{

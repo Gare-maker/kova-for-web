@@ -17,7 +17,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import type { Product, Vendor, Order, PaymentCategory } from "@/lib/types";
-import { formatNaira, formatBusinessName } from "@/lib/format";
+import { formatNaira, formatBusinessName, formatListingTitle } from "@/lib/format";
 
 interface PaymentBottomSheetProps {
   open: boolean;
@@ -36,6 +36,7 @@ export function PaymentBottomSheet({
 }: PaymentBottomSheetProps) {
   const router = useRouter();
   const displayName = formatBusinessName(vendor.fullName);
+  const displayTitle = formatListingTitle(product);
   const isProperty =
     product.category.toLowerCase().includes("propert") ||
     product.category.toLowerCase().includes("apartment");
@@ -301,11 +302,11 @@ export function PaymentBottomSheet({
               <div className="kova-sheet-item">
                 <img
                   src={product.images[0] || "/listings/smartphone.jpg"}
-                  alt={product.name}
+                  alt={displayTitle}
                   className="kova-sheet-item__img"
                 />
                 <div className="kova-sheet-item__info">
-                  <div className="kova-sheet-item__name">{product.name}</div>
+                  <div className="kova-sheet-item__name">{displayTitle}</div>
                   <div className="kova-sheet-item__meta">
                     {isProperty
                       ? paymentLabel
@@ -523,11 +524,11 @@ export function PaymentBottomSheet({
                 <div className="kova-review-product">
                   <img
                     src={product.images[0] || "/listings/smartphone.jpg"}
-                    alt={product.name}
+                    alt={displayTitle}
                     className="kova-sheet-item__img"
                   />
                   <div className="kova-sheet-item__info">
-                    <div className="kova-sheet-item__name">{product.name}</div>
+                    <div className="kova-sheet-item__name">{displayTitle}</div>
                     <div className="kova-sheet-item__meta">
                       {isProperty
                         ? paymentLabel

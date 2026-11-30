@@ -7,6 +7,7 @@ export type VerificationStatus =
 
 export type ProductStatus = "approved" | "pending_review" | "draft" | "unpublished";
 export type ProductAvailability = "available" | "reserved" | "sold" | "unavailable";
+export type PropertyListingType = "rent" | "sale";
 
 export interface Vendor {
   id: string;
@@ -50,6 +51,7 @@ export interface Product {
   condition: "New" | "Fairly Used" | "Like New" | "Used - Good" | "Refurbished";
   category: string;
   bedrooms?: number;
+  listingType?: PropertyListingType;
   location: string;
   images: string[];
   isVideo?: boolean;

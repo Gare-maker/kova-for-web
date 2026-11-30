@@ -4,7 +4,8 @@ import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import type { StorefrontProduct } from "./StorefrontClient";
-import { formatNaira } from "@/lib/format";
+import { formatNaira, formatListingTitle } from "@/lib/format";
+import { isPropertyListing } from "@/lib/categories";
 
 interface ListingCardProps {
   product: StorefrontProduct;
@@ -21,9 +22,8 @@ export function ListingCard({ product, href }: ListingCardProps) {
     }
   }, []);
 
-  const isProp =
-    product.category.toLowerCase().includes("propert") ||
-    product.category.toLowerCase().includes("apartment");
+  const isProp = isPropertyListing(product);
+  const displayTitle = formatListingTitle(product);
 
   return (
     <Link href={href} className="ref-listing-card">
@@ -33,7 +33,7 @@ export function ListingCard({ product, href }: ListingCardProps) {
         <img
           ref={imgRef}
           src={product.images[0] || "/listings/smartphone.jpg"}
-          alt={product.name}
+          alt={displayTitle}
           loading="lazy"
           decoding="async"
           onLoad={() => setLoaded(true)}
@@ -68,8 +68,13 @@ export function ListingCard({ product, href }: ListingCardProps) {
       </div>
 
       <div className="ref-listing-card__meta">
-        <h3 className="ref-listing-card__title" title={product.name}>
-          {product.name}
+        <h3
+          className={`ref-listing-card__title ${
+            isProp ? "ref-listing-card__title--property" : ""
+          }`}
+          title={displayTitle}
+        >
+          {displayTitle}
         </h3>
         <div className="ref-listing-card__price">
           {formatNaira(product.price)}

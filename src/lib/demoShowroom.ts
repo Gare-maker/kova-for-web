@@ -159,7 +159,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
     {
       id: "novi-prop-lekki-flat",
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
-      name: "Modern 2-Bedroom Serviced Apartment",
+      name: "2 Bedroom Apartment",
       description:
         "Contemporary 2-bedroom serviced apartment featuring recessed LED ceilings, porcelain tiled floors, fitted kitchen, steady power supply, treated water, and 24/7 security.",
       price: 2500000,
@@ -177,6 +177,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       condition: "New",
       category: "Properties",
       bedrooms: 2,
+      listingType: "rent",
       location: "Lekki Phase 1, Lagos State, Nigeria",
       images: ["/listings/living-room-luxury.jpg"],
       isVideo: true,
@@ -371,11 +372,10 @@ export function createDemoShowroomProducts(now: string): Product[] {
     {
       id: "novi-prop-vi-duplex",
       vendorId: DEMO_SHOWROOM_VENDOR_ID,
-      name: "Modern 4-Bedroom Terrace Duplex",
+      name: "4 Bedroom Duplex",
       description:
         "Architectural 4-bedroom terrace duplex in a gated Victoria Island estate with all rooms en-suite, fitted kitchen, private courtyard parking, and 24/7 power.",
-      price: 4800000,
-      pricePeriod: "Per year",
+      price: 185000000,
       deliveryFee: 0,
       inspectionFee: 15000,
       cautionFee: 250000,
@@ -389,6 +389,7 @@ export function createDemoShowroomProducts(now: string): Product[] {
       condition: "New",
       category: "Properties",
       bedrooms: 4,
+      listingType: "sale",
       location: "Victoria Island, Lagos State, Nigeria",
       images: ["/listings/terrace-duplex.jpg"],
       isVideo: false,
@@ -492,7 +493,7 @@ export function createDemoAgentProducts(now: string): Product[] {
     {
       id: "agent-prop-2bed-lekki",
       vendorId: DEMO_AGENT_VENDOR_ID,
-      name: "Modern 2-Bedroom Serviced Apartment",
+      name: "2 Bedroom Apartment",
       description:
         "Contemporary 2-bedroom apartment with fitted kitchen, recessed lighting, treated water, and 24/7 estate security in Lekki Phase 1.",
       price: 2600000,
@@ -505,6 +506,7 @@ export function createDemoAgentProducts(now: string): Product[] {
       condition: "New",
       category: "Properties",
       bedrooms: 2,
+      listingType: "rent",
       location: "Lekki Phase 1, Lagos State, Nigeria",
       images: ["/listings/living-room-luxury.jpg"],
       isVideo: true,
@@ -518,7 +520,7 @@ export function createDemoAgentProducts(now: string): Product[] {
     {
       id: "agent-prop-2bed-yaba",
       vendorId: DEMO_AGENT_VENDOR_ID,
-      name: "Cozy 2-Bedroom Executive Flat",
+      name: "2 Bedroom Flat",
       description:
         "Bright, move-in ready 2-bedroom flat featuring spacious living area, modern kitchen cabinets, steady power supply, and ample compound parking.",
       price: 1850000,
@@ -531,6 +533,7 @@ export function createDemoAgentProducts(now: string): Product[] {
       condition: "New",
       category: "Properties",
       bedrooms: 2,
+      listingType: "rent",
       location: "Yaba, Lagos State, Nigeria",
       images: ["/listings/living-room-cozy.jpg"],
       isVideo: false,
@@ -543,11 +546,10 @@ export function createDemoAgentProducts(now: string): Product[] {
     {
       id: "agent-prop-3bed-ikoyi",
       vendorId: DEMO_AGENT_VENDOR_ID,
-      name: "Luxury 3-Bedroom Penthouse Suite",
+      name: "3 Bedroom Flat",
       description:
-        "Spacious 3-bedroom en-suite penthouse with panoramic balcony views, fully fitted kitchen, swimming pool access, and round-the-clock security.",
-      price: 4200000,
-      pricePeriod: "Per year",
+        "Spacious 3-bedroom en-suite penthouse flat in Ikoyi with panoramic balcony views, fully fitted kitchen, swimming pool access, and round-the-clock security.",
+      price: 145000000,
       deliveryFee: 0,
       inspectionFee: 15000,
       cautionFee: 300000,
@@ -556,6 +558,7 @@ export function createDemoAgentProducts(now: string): Product[] {
       condition: "New",
       category: "Properties",
       bedrooms: 3,
+      listingType: "sale",
       location: "Ikoyi, Lagos State, Nigeria",
       images: ["/listings/flat-exterior.jpg"],
       isVideo: false,
@@ -568,9 +571,9 @@ export function createDemoAgentProducts(now: string): Product[] {
     {
       id: "agent-prop-3bed-ikeja",
       vendorId: DEMO_AGENT_VENDOR_ID,
-      name: "Serene 3-Bedroom Estate Residence",
+      name: "3 Bedroom Apartment",
       description:
-        "Well-finished 3-bedroom family residence in Ikeja GRA with POP ceilings, water heaters, interlocked driveway, and gated security.",
+        "Well-finished 3-bedroom family apartment in Ikeja GRA with POP ceilings, water heaters, interlocked driveway, and gated security.",
       price: 3400000,
       pricePeriod: "Per year",
       deliveryFee: 0,
@@ -581,6 +584,7 @@ export function createDemoAgentProducts(now: string): Product[] {
       condition: "New",
       category: "Properties",
       bedrooms: 3,
+      listingType: "rent",
       location: "Ikeja GRA, Lagos State, Nigeria",
       images: ["/listings/bedroom-suite.jpg"],
       isVideo: false,
@@ -593,7 +597,7 @@ export function createDemoAgentProducts(now: string): Product[] {
     {
       id: "agent-prop-4bed-vi",
       vendorId: DEMO_AGENT_VENDOR_ID,
-      name: "Architectural 4-Bedroom Terrace Duplex",
+      name: "4 Bedroom Duplex",
       description:
         "Refined 4-bedroom terrace duplex in Victoria Island with all rooms en-suite, private courtyard parking, BQ, and dedicated inverter support.",
       price: 5500000,
@@ -606,6 +610,7 @@ export function createDemoAgentProducts(now: string): Product[] {
       condition: "New",
       category: "Properties",
       bedrooms: 4,
+      listingType: "rent",
       location: "Victoria Island, Lagos State, Nigeria",
       images: ["/listings/terrace-duplex.jpg"],
       isVideo: false,
@@ -618,11 +623,10 @@ export function createDemoAgentProducts(now: string): Product[] {
     {
       id: "agent-prop-5bed-banana",
       vendorId: DEMO_AGENT_VENDOR_ID,
-      name: "Signature 5-Bedroom Detached Duplex",
+      name: "5 Bedroom House",
       description:
-        "Executive 5-bedroom detached duplex with double-volume living area, chef's kitchen, walk-in closets, private garden, and 24-hour estate security.",
-      price: 9500000,
-      pricePeriod: "Per year",
+        "Executive 5-bedroom detached house in Banana Island with double-volume living area, chef's kitchen, walk-in closets, private garden, and 24-hour estate security.",
+      price: 420000000,
       deliveryFee: 0,
       inspectionFee: 25000,
       cautionFee: 500000,
@@ -631,6 +635,7 @@ export function createDemoAgentProducts(now: string): Product[] {
       condition: "New",
       category: "Properties",
       bedrooms: 5,
+      listingType: "sale",
       location: "Banana Island, Ikoyi, Lagos State, Nigeria",
       images: ["/listings/flat-exterior.jpg"],
       isVideo: false,

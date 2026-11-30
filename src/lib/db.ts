@@ -17,7 +17,7 @@ import {
   CustomerInfo,
   VerificationStatus,
 } from "./types";
-import { calculateCommission } from "./format";
+import { calculateCommission, formatListingTitle } from "./format";
 import {
   DEMO_SHOWROOM_VENDOR_ID,
   DEMO_AGENT_VENDOR_ID,
@@ -132,7 +132,7 @@ function createSeedDatabase(): KovaDatabase {
     {
       id: "prop-penthouse-05",
       vendorId: "vendor-micheal-01",
-      name: "Penthouse",
+      name: "3 Bedroom Penthouse",
       description:
         "Modern 3-bedroom apartment with POP ceiling, water heater, clean borehole water, spacious living room, fitted kitchen, and 24/7 security in a quiet, accessible neighborhood.",
       price: 1800000,
@@ -150,6 +150,8 @@ function createSeedDatabase(): KovaDatabase {
       ],
       condition: "New",
       category: "Properties",
+      bedrooms: 3,
+      listingType: "rent",
       location: "Owerri, Imo State, Nigeria",
       images: ["/listings/flat-exterior.jpg"],
       isVideo: true,
@@ -162,7 +164,7 @@ function createSeedDatabase(): KovaDatabase {
     {
       id: "prop-terrace-04",
       vendorId: "vendor-micheal-01",
-      name: "Terrace Duplex",
+      name: "4 Bedroom Duplex",
       description:
         "Contemporary terrace duplex with modern exterior facade, interlocked compound driveway, spacious en-suite bedrooms, balcony view, reliable power lines, and constant water supply.",
       price: 5000000,
@@ -180,6 +182,8 @@ function createSeedDatabase(): KovaDatabase {
       ],
       condition: "New",
       category: "Properties",
+      bedrooms: 4,
+      listingType: "rent",
       location: "Eziobodo, Ihiagwa, Imo State, Nigeria",
       images: ["/listings/terrace-duplex.jpg"],
       isVideo: false,
@@ -192,7 +196,7 @@ function createSeedDatabase(): KovaDatabase {
     {
       id: "prop-flat-rent-01",
       vendorId: "vendor-micheal-01",
-      name: "Two bedroom flat, for rent",
+      name: "2 Bedroom Flat",
       description:
         "Bright, spacious two bedroom flat in Sabo, Auchi, Edo State. Finished with modern ceilings, clean tiled flooring, constant water supply, and secure compound parking.",
       price: 120000,
@@ -207,6 +211,8 @@ function createSeedDatabase(): KovaDatabase {
       options: ["Unfurnished", "Semi-Furnished"],
       condition: "New",
       category: "Properties",
+      bedrooms: 2,
+      listingType: "rent",
       location: "Sabo, Auchi, Edo State, Nigeria",
       images: ["/listings/living-room-cozy.jpg"],
       isVideo: true,
@@ -240,7 +246,7 @@ function createSeedDatabase(): KovaDatabase {
     {
       id: "prop-bedroom-04",
       vendorId: "vendor-micheal-01",
-      name: "Modern Luxury Living Flat",
+      name: "2 Bedroom Apartment",
       description:
         "Move-in ready modern apartment with warm recessed LED ceiling lighting, tiled floors, reliable water supply, and spacious lounge in a serene gated compound.",
       price: 120000,
@@ -253,6 +259,8 @@ function createSeedDatabase(): KovaDatabase {
       amenities: ["Electricity supply", "Running water", "Wardrobe"],
       condition: "New",
       category: "Properties",
+      bedrooms: 2,
+      listingType: "rent",
       location: "Sabo, Auchi, Edo State, Nigeria",
       images: ["/listings/living-room-luxury.jpg"],
       isVideo: false,
@@ -374,11 +382,17 @@ function ensureDbFile(): KovaDatabase {
       if (!existingProd) {
         parsed.products.push(p);
       } else {
+        existingProd.name = p.name;
         existingProd.images = p.images;
         existingProd.description = p.description;
         existingProd.category = p.category;
+        existingProd.price = p.price;
+        existingProd.pricePeriod = p.pricePeriod;
         if (typeof p.bedrooms === "number") {
           existingProd.bedrooms = p.bedrooms;
+        }
+        if (p.listingType) {
+          existingProd.listingType = p.listingType;
         }
         if (p.isVideo && p.videoUrl) {
           existingProd.isVideo = true;
@@ -829,7 +843,7 @@ export function createOrderAndReservation(params: {
     paymentCategory,
     paymentLabel,
     productId: product.id,
-    productName: product.name,
+    productName: formatListingTitle(product),
     productImage: product.images[0] ?? "/listings/smartphone.jpg",
     selectedOption: params.selectedOption,
     vendorId: vendor.id,

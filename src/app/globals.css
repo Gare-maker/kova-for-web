@@ -820,6 +820,13 @@ select {
   text-overflow: ellipsis;
   display: block;
 }
+/* Property titles show full bedroom description + ", For Rent" / ", For Sale" cleanly */
+.ref-listing-card__title--property {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
 .ref-listing-card__price {
   margin: 0;
   font-size: 0.88rem;
