@@ -20,8 +20,11 @@ import {
 import { calculateCommission } from "./format";
 import {
   DEMO_SHOWROOM_VENDOR_ID,
+  DEMO_AGENT_VENDOR_ID,
   createDemoShowroomVendor,
   createDemoShowroomProducts,
+  createDemoAgentVendor,
+  createDemoAgentProducts,
 } from "./demoShowroom";
 
 const DATA_DIR = process.env.VERCEL
@@ -42,6 +45,7 @@ function createSeedDatabase(): KovaDatabase {
       username: "Micheal H.",
       fullName: "Edafe Jesugare",
       role: "Agent & Verified Vendor",
+      profileType: "vendor",
       categoryBadge: "Electronics & Homes",
       avatarUrl: "/listings/avatar-micheal.jpg",
       coverImage: "/listings/avatar-micheal.jpg",
@@ -281,10 +285,12 @@ function createSeedDatabase(): KovaDatabase {
 
   const demoVendor = createDemoShowroomVendor();
   const demoProducts = createDemoShowroomProducts(now);
+  const demoAgent = createDemoAgentVendor();
+  const demoAgentProducts = createDemoAgentProducts(now);
 
   return {
-    vendors: [...vendors, demoVendor],
-    products: [...products, ...demoProducts],
+    vendors: [...vendors, demoVendor, demoAgent],
+    products: [...products, ...demoProducts, ...demoAgentProducts],
     users: [],
     ratings,
     reservations: [],
@@ -328,21 +334,42 @@ function ensureDbFile(): KovaDatabase {
       existingDemo.fullName = freshDemoVendor.fullName;
       existingDemo.username = freshDemoVendor.username;
       existingDemo.role = freshDemoVendor.role;
+      existingDemo.profileType = freshDemoVendor.profileType;
       existingDemo.categoryBadge = freshDemoVendor.categoryBadge;
       existingDemo.avatarUrl = freshDemoVendor.avatarUrl;
       existingDemo.bio = freshDemoVendor.bio;
       existingDemo.stats.posts = freshDemoVendor.stats.posts;
     }
 
+    const freshDemoAgent = createDemoAgentVendor();
+    const existingAgent = parsed.vendors.find(
+      (v) => v.id === DEMO_AGENT_VENDOR_ID
+    );
+    if (!existingAgent) {
+      parsed.vendors.push(freshDemoAgent);
+    } else {
+      existingAgent.fullName = freshDemoAgent.fullName;
+      existingAgent.username = freshDemoAgent.username;
+      existingAgent.role = freshDemoAgent.role;
+      existingAgent.profileType = freshDemoAgent.profileType;
+      existingAgent.categoryBadge = freshDemoAgent.categoryBadge;
+      existingAgent.avatarUrl = freshDemoAgent.avatarUrl;
+      existingAgent.bio = freshDemoAgent.bio;
+      existingAgent.stats.posts = freshDemoAgent.stats.posts;
+    }
+
     const freshDemoProducts = createDemoShowroomProducts(nowHydrate);
     const freshDemoIds = new Set(freshDemoProducts.map((p) => p.id));
-    // Remove superseded old demo-* hair-only items for this demo vendor, preserving legacy vendor items
+    const freshAgentProducts = createDemoAgentProducts(nowHydrate);
+    const freshAgentIds = new Set(freshAgentProducts.map((p) => p.id));
+    // Remove superseded old demo-* items for managed demo profiles, preserving legacy vendor items
     parsed.products = parsed.products.filter(
       (p) =>
-        p.vendorId !== DEMO_SHOWROOM_VENDOR_ID || freshDemoIds.has(p.id)
+        (p.vendorId !== DEMO_SHOWROOM_VENDOR_ID || freshDemoIds.has(p.id)) &&
+        (p.vendorId !== DEMO_AGENT_VENDOR_ID || freshAgentIds.has(p.id))
     );
     const existingById = new Map(parsed.products.map((p) => [p.id, p]));
-    for (const p of freshDemoProducts) {
+    for (const p of [...freshDemoProducts, ...freshAgentProducts]) {
       const existingProd = existingById.get(p.id);
       if (!existingProd) {
         parsed.products.push(p);
@@ -350,6 +377,9 @@ function ensureDbFile(): KovaDatabase {
         existingProd.images = p.images;
         existingProd.description = p.description;
         existingProd.category = p.category;
+        if (typeof p.bedrooms === "number") {
+          existingProd.bedrooms = p.bedrooms;
+        }
         if (p.isVideo && p.videoUrl) {
           existingProd.isVideo = true;
           existingProd.videoUrl = p.videoUrl;

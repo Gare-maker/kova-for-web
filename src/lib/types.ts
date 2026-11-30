@@ -13,6 +13,7 @@ export interface Vendor {
   username: string;
   fullName: string;
   role: string;
+  profileType?: "vendor" | "agent";
   categoryBadge?: string;
   avatarUrl: string | null;
   coverImage?: string | null;
@@ -48,6 +49,7 @@ export interface Product {
   options?: string[];
   condition: "New" | "Fairly Used" | "Like New" | "Used - Good" | "Refurbished";
   category: string;
+  bedrooms?: number;
   location: string;
   images: string[];
   isVideo?: boolean;

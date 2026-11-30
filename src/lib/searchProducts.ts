@@ -12,6 +12,7 @@ export function filterShowroomProducts<T extends Product>(
       p.name,
       p.description,
       p.category,
+      p.bedrooms ? `${p.bedrooms} bedroom` : "",
       p.location,
       p.condition,
       String(p.price),

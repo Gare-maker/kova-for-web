@@ -70,8 +70,8 @@ export function StorefrontClient({
     : `/search?store=${encodeURIComponent(vendor.username)}`;
 
   const categoryGroups = useMemo(
-    () => groupProductsByCategory(products),
-    [products]
+    () => groupProductsByCategory(products, vendor),
+    [products, vendor]
   );
 
   const getCategoryHref = (slug: string) =>

@@ -16,6 +16,12 @@ import {
 } from "lucide-react";
 import type { Vendor, Product, VendorRating } from "@/lib/types";
 import { formatNaira, formatBusinessName } from "@/lib/format";
+import {
+  formatCategoryNameFromSlug,
+  getListingDisplayCategory,
+  isAgentProfile,
+  slugifyCategory,
+} from "@/lib/categories";
 import { KovaFooter } from "./KovaFooter";
 import { PaymentBottomSheet } from "./PaymentBottomSheet";
 
@@ -78,13 +84,19 @@ export function ProductDetailClient({
   const q = searchParams.get("q");
   const fromParam = searchParams.get("from");
   const categoryParam = searchParams.get("category");
-  const fromSearch = fromParam === "search";
-  const fromCategory = fromParam === "category" && Boolean(categoryParam);
+  const hasCategoryContext = Boolean(categoryParam && categoryParam.trim());
+  const fromSearch = !hasCategoryContext && fromParam === "search";
   const vendorBasePath =
     vendor.username.toLowerCase() === "novimart"
       ? "/"
       : `/store/${encodeURIComponent(vendor.username)}`;
-  const backHref = fromSearch
+  const backHref = hasCategoryContext && categoryParam
+    ? `/category/${encodeURIComponent(categoryParam)}${
+        vendorBasePath !== "/"
+          ? `?store=${encodeURIComponent(vendor.username)}`
+          : ""
+      }`
+    : fromSearch
     ? `/search${
         q
           ? `?q=${encodeURIComponent(q)}${
@@ -96,42 +108,29 @@ export function ProductDetailClient({
           ? `?store=${encodeURIComponent(vendor.username)}`
           : ""
       }`
-    : fromCategory && categoryParam
-    ? `/category/${encodeURIComponent(categoryParam)}${
-        vendorBasePath !== "/"
-          ? `?store=${encodeURIComponent(vendor.username)}`
-          : ""
-      }`
     : vendorBasePath;
 
-  const backLabel = fromSearch
+  const displayCategory = getListingDisplayCategory(
+    product,
+    isAgentProfile(vendor)
+  );
+  const backCategoryName =
+    categoryParam &&
+    slugifyCategory(displayCategory) === slugifyCategory(categoryParam)
+      ? displayCategory
+      : categoryParam
+      ? formatCategoryNameFromSlug(categoryParam)
+      : displayCategory;
+
+  const backLabel = hasCategoryContext
+    ? `Back to ${backCategoryName}`
+    : fromSearch
     ? "Back to Search"
-    : fromCategory
-    ? `Back to ${product.category}`
     : "Back to Showroom";
 
   useEffect(() => {
     router.prefetch(backHref);
   }, [router, backHref]);
-
-  const handleBack = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (
-      typeof window !== "undefined" &&
-      window.history.length > 1 &&
-      document.referrer &&
-      new URL(document.referrer).origin === window.location.origin
-    ) {
-      const refPath = new URL(document.referrer).pathname;
-      if (
-        refPath === vendorBasePath ||
-        refPath === "/search" ||
-        refPath.startsWith("/category/")
-      ) {
-        e.preventDefault();
-        router.back();
-      }
-    }
-  };
 
   const isProperty =
     product.category.toLowerCase().includes("propert") ||
@@ -144,7 +143,6 @@ export function ProductDetailClient({
           <Link
             href={backHref}
             prefetch={true}
-            onClick={handleBack}
             className="kova-subbar__left"
           >
             <ArrowLeft size={16} />
@@ -220,7 +218,7 @@ export function ProductDetailClient({
             <div className="ref-detail-sheet__inner">
               {/* Category & Availability Eyebrow */}
               <div className="ref-detail-eyebrow">
-                <span className="ref-detail-cat-pill">{product.category}</span>
+                <span className="ref-detail-cat-pill">{displayCategory}</span>
                 {!isProperty && effectiveAvailable && (
                   <span className="kova-stock-pill">
                     {effectiveRemaining} available

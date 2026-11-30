@@ -6,7 +6,10 @@ import {
   readDb,
   getEffectiveAvailability,
 } from "@/lib/db";
-import { findCategoryBySlug } from "@/lib/categories";
+import {
+  findCategoryBySlug,
+  formatCategoryNameFromSlug,
+} from "@/lib/categories";
 import { formatBusinessName } from "@/lib/format";
 import { CategoryPageClient } from "@/components/CategoryPageClient";
 import { CategoryShimmerSkeleton } from "@/components/ShimmerSkeletons";
@@ -19,14 +22,6 @@ function resolveVendor(storeParam?: string) {
     getVendorByUsername("NoviMart") ??
     getVendorByUsername("MichealH")
   );
-}
-
-function formatFallbackCategoryName(slug: string): string {
-  return decodeURIComponent(slug || "")
-    .replace(/-and-/gi, " & ")
-    .replace(/-/g, " ")
-    .replace(/\b\w/g, (ch) => ch.toUpperCase())
-    .trim() || "Category";
 }
 
 export async function generateMetadata({
@@ -44,8 +39,8 @@ export async function generateMetadata({
   }
 
   const allProducts = getVendorProducts(vendor.id);
-  const matched = findCategoryBySlug(allProducts, slug);
-  const categoryName = matched?.name ?? formatFallbackCategoryName(slug);
+  const matched = findCategoryBySlug(allProducts, slug, vendor);
+  const categoryName = matched?.name ?? formatCategoryNameFromSlug(slug);
   const businessName = formatBusinessName(vendor.fullName);
 
   return {
@@ -78,8 +73,8 @@ export default async function CategoryPage({
     };
   });
 
-  const matched = findCategoryBySlug(vendorProducts, slug);
-  const categoryName = matched?.name ?? formatFallbackCategoryName(slug);
+  const matched = findCategoryBySlug(vendorProducts, slug, vendor);
+  const categoryName = matched?.name ?? formatCategoryNameFromSlug(slug);
   const categorySlug = matched?.slug ?? slug;
   const categoryProducts = matched?.products ?? [];
 

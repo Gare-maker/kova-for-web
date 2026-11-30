@@ -33,9 +33,12 @@ export function CategoryPageClient({
   const homeHref = isDefaultStore
     ? "/"
     : `/store/${encodeURIComponent(vendor.username)}`;
-  const searchHref = isDefaultStore
-    ? "/search"
-    : `/search?store=${encodeURIComponent(vendor.username)}`;
+  const searchQuery = new URLSearchParams();
+  searchQuery.set("category", categorySlug);
+  if (!isDefaultStore) {
+    searchQuery.set("store", vendor.username);
+  }
+  const searchHref = `/search?${searchQuery.toString()}`;
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -69,8 +72,8 @@ export function CategoryPageClient({
               href={searchHref}
               prefetch={true}
               className="category-page__search-link"
-              aria-label={`Search ${displayName}`}
-              title="Search listings"
+              aria-label={`Search in ${categoryName}`}
+              title={`Search in ${categoryName}`}
             >
               <Search size={19} strokeWidth={1.85} aria-hidden="true" />
             </Link>
