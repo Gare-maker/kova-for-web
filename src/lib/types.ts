@@ -8,6 +8,7 @@ export type VerificationStatus =
 export type ProductStatus = "approved" | "pending_review" | "draft" | "unpublished";
 export type ProductAvailability = "available" | "reserved" | "sold" | "unavailable";
 export type PropertyListingType = "rent" | "sale";
+export type VideoOrientation = "portrait" | "landscape";
 
 export interface Vendor {
   id: string;
@@ -56,6 +57,7 @@ export interface Product {
   images: string[];
   isVideo?: boolean;
   videoUrl?: string;
+  videoOrientation?: VideoOrientation;
   quantity: number;
   status: ProductStatus;
   availability: ProductAvailability;

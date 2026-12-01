@@ -13,8 +13,18 @@ import {
   Play,
   MapPin,
   ShoppingBag,
+  Smartphone,
+  Monitor,
+  Upload,
+  RotateCcw,
+  Check,
 } from "lucide-react";
-import type { Vendor, Product, VendorRating } from "@/lib/types";
+import type {
+  Vendor,
+  Product,
+  VendorRating,
+  VideoOrientation,
+} from "@/lib/types";
 import { formatNaira, formatBusinessName, formatListingTitle } from "@/lib/format";
 import {
   formatCategoryNameFromSlug,
@@ -63,14 +73,43 @@ export function ProductDetailClient({
   const [paymentSheetOpen, setPaymentSheetOpen] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(false);
   const heroImgRef = useRef<HTMLImageElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [heroImgLoaded, setHeroImgLoaded] = useState(false);
+
+  // Portrait (9:16) & Landscape (16:9) video orientation + local upload state
+  const [videoOrientation, setVideoOrientation] = useState<VideoOrientation>(
+    product.videoOrientation ?? "landscape"
+  );
+  const [manualOrientationSet, setManualOrientationSet] = useState<boolean>(
+    Boolean(product.videoOrientation)
+  );
+  const [customVideoUrl, setCustomVideoUrl] = useState<string | null>(null);
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [detectedDims, setDetectedDims] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
+  const [savingOrientation, setSavingOrientation] = useState(false);
+  const [orientationSaved, setOrientationSaved] = useState(false);
 
   const displayName = formatBusinessName(vendor.fullName);
   const displayTitle = formatListingTitle(product);
 
+  const activeVideoUrl = customVideoUrl || product.videoUrl || null;
+  const hasVideo = Boolean((product.isVideo && activeVideoUrl) || customVideoUrl);
+
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     setVideoPlaying(false);
+    setVideoOrientation(product.videoOrientation ?? "landscape");
+    setManualOrientationSet(Boolean(product.videoOrientation));
+    setUploadedFileName(null);
+    setDetectedDims(null);
+    setOrientationSaved(false);
+    setCustomVideoUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
     if (
       heroImgRef.current &&
       heroImgRef.current.complete &&
@@ -80,7 +119,96 @@ export function ProductDetailClient({
     } else {
       setHeroImgLoaded(false);
     }
-  }, [product.id]);
+  }, [product.id, product.videoOrientation]);
+
+  useEffect(() => {
+    return () => {
+      if (customVideoUrl) {
+        URL.revokeObjectURL(customVideoUrl);
+      }
+    };
+  }, [customVideoUrl]);
+
+  const persistOrientation = async (next: VideoOrientation) => {
+    setSavingOrientation(true);
+    setOrientationSaved(false);
+    try {
+      const res = await fetch(`/api/products/${encodeURIComponent(product.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ videoOrientation: next }),
+      });
+      if (res.ok) {
+        setOrientationSaved(true);
+      }
+    } catch {
+      // Keep local selection even if offline
+    } finally {
+      setSavingOrientation(false);
+    }
+  };
+
+  const handleSelectOrientation = (next: VideoOrientation) => {
+    setVideoOrientation(next);
+    setManualOrientationSet(true);
+    void persistOrientation(next);
+  };
+
+  const handleVideoLoadedMetadata = (
+    e: React.SyntheticEvent<HTMLVideoElement>
+  ) => {
+    const el = e.currentTarget;
+    if (el.videoWidth > 0 && el.videoHeight > 0) {
+      setDetectedDims({ width: el.videoWidth, height: el.videoHeight });
+      if (!manualOrientationSet) {
+        const natural: VideoOrientation =
+          el.videoHeight > el.videoWidth ? "portrait" : "landscape";
+        setVideoOrientation(natural);
+      }
+    }
+  };
+
+  const handleVideoFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith("video/")) return;
+
+    const objectUrl = URL.createObjectURL(file);
+    setCustomVideoUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return objectUrl;
+    });
+    setUploadedFileName(file.name);
+    setManualOrientationSet(false);
+    setDetectedDims(null);
+    setOrientationSaved(false);
+    setVideoPlaying(true);
+
+    // Probe natural video dimensions immediately so orientation matches uploaded file
+    const probe = document.createElement("video");
+    probe.preload = "metadata";
+    probe.src = objectUrl;
+    probe.onloadedmetadata = () => {
+      if (probe.videoWidth > 0 && probe.videoHeight > 0) {
+        const natural: VideoOrientation =
+          probe.videoHeight > probe.videoWidth ? "portrait" : "landscape";
+        setDetectedDims({ width: probe.videoWidth, height: probe.videoHeight });
+        setVideoOrientation(natural);
+      }
+    };
+    e.target.value = "";
+  };
+
+  const handleResetUploadedVideo = () => {
+    setCustomVideoUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setUploadedFileName(null);
+    setDetectedDims(null);
+    setVideoOrientation(product.videoOrientation ?? "landscape");
+    setManualOrientationSet(Boolean(product.videoOrientation));
+    setVideoPlaying(false);
+  };
 
   const q = searchParams.get("q");
   const fromParam = searchParams.get("from");
@@ -156,61 +284,200 @@ export function ProductDetailClient({
 
       <main id="main" className="ref-detail-page">
         <div className="ref-detail-shell">
-          {/* 1. Polished Product / Property Media Showcase */}
-          <div
-            className={`ref-detail-hero ${
-              !videoPlaying && !heroImgLoaded ? "shimmer" : ""
-            }`}
-          >
-            {product.isVideo && product.videoUrl ? (
-              videoPlaying ? (
-                <video
-                  src={product.videoUrl}
-                  poster={product.images[0] || "/listings/flat-exterior.jpg"}
-                  controls
-                  autoPlay
-                  playsInline
-                  preload="auto"
-                  aria-label={`${displayTitle} product video`}
-                />
-              ) : (
-                <button
-                  type="button"
-                  className="kova-detail-video-trigger"
-                  onClick={() => setVideoPlaying(true)}
-                  aria-label={`Play ${displayTitle} video`}
+          {/* 1. Polished Product / Property Media Showcase (Portrait 9:16 & Landscape 16:9 Video Support) */}
+          <div className="ref-detail-media-col">
+            {hasVideo && activeVideoUrl ? (
+              <div
+                className={`ref-detail-stage ${
+                  videoOrientation === "portrait"
+                    ? "ref-detail-stage--portrait"
+                    : "ref-detail-stage--landscape"
+                }`}
+                data-video-orientation={videoOrientation}
+              >
+                <div
+                  className={`ref-detail-hero ${
+                    videoOrientation === "portrait"
+                      ? "ref-detail-hero--portrait"
+                      : "ref-detail-hero--landscape"
+                  } ${!videoPlaying && !heroImgLoaded ? "shimmer" : ""}`}
                 >
-                  <img
-                    ref={heroImgRef}
-                    src={product.images[0] || "/listings/flat-exterior.jpg"}
-                    alt={displayTitle}
-                    decoding="async"
-                    onLoad={() => setHeroImgLoaded(true)}
-                    onError={() => setHeroImgLoaded(true)}
-                    className={heroImgLoaded ? "kova-img-ready" : "kova-img-loading"}
-                  />
-                  <span className="kova-detail-video-scrim" aria-hidden="true" />
-                  <span className="kova-detail-video-play" aria-hidden="true">
-                    <Play size={24} fill="#ffffff" color="#ffffff" />
-                  </span>
-                  <span className="ref-video-pill" aria-hidden="true">
-                    <svg width="9" height="9" viewBox="0 0 24 24" fill="#fff">
-                      <path d="M8 5v14l11-7z" />
-                    </svg>
-                    Tap to Play Video
-                  </span>
-                </button>
-              )
+                  {videoPlaying ? (
+                    <video
+                      key={activeVideoUrl}
+                      src={activeVideoUrl}
+                      poster={
+                        customVideoUrl
+                          ? undefined
+                          : product.images[0] || "/listings/flat-exterior.jpg"
+                      }
+                      controls
+                      autoPlay
+                      playsInline
+                      preload="metadata"
+                      onLoadedMetadata={handleVideoLoadedMetadata}
+                      className="kova-video-element"
+                      aria-label={`${displayTitle} ${videoOrientation} video`}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      className="kova-detail-video-trigger"
+                      onClick={() => setVideoPlaying(true)}
+                      aria-label={`Play ${displayTitle} ${videoOrientation} video`}
+                    >
+                      <img
+                        ref={heroImgRef}
+                        src={product.images[0] || "/listings/flat-exterior.jpg"}
+                        alt={displayTitle}
+                        decoding="async"
+                        onLoad={() => setHeroImgLoaded(true)}
+                        onError={() => setHeroImgLoaded(true)}
+                        className={
+                          heroImgLoaded ? "kova-img-ready" : "kova-img-loading"
+                        }
+                      />
+                      <span
+                        className="kova-detail-video-scrim"
+                        aria-hidden="true"
+                      />
+                      <span
+                        className="kova-detail-video-play"
+                        aria-hidden="true"
+                      >
+                        <Play size={24} fill="#ffffff" color="#ffffff" />
+                      </span>
+                      <span className="kova-video-format-badge" aria-hidden="true">
+                        {videoOrientation === "portrait"
+                          ? "9:16 Portrait"
+                          : "16:9 Landscape"}
+                      </span>
+                      <span className="ref-video-pill" aria-hidden="true">
+                        <svg width="9" height="9" viewBox="0 0 24 24" fill="#fff">
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                        Tap to Play Video
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
             ) : (
-              <img
-                ref={heroImgRef}
-                src={product.images[0] || "/listings/flat-exterior.jpg"}
-                alt={displayTitle}
-                decoding="async"
-                onLoad={() => setHeroImgLoaded(true)}
-                onError={() => setHeroImgLoaded(true)}
-                className={heroImgLoaded ? "kova-img-ready" : "kova-img-loading"}
-              />
+              <div
+                className={`ref-detail-hero ${
+                  !heroImgLoaded ? "shimmer" : ""
+                }`}
+              >
+                <img
+                  ref={heroImgRef}
+                  src={product.images[0] || "/listings/flat-exterior.jpg"}
+                  alt={displayTitle}
+                  decoding="async"
+                  onLoad={() => setHeroImgLoaded(true)}
+                  onError={() => setHeroImgLoaded(true)}
+                  className={heroImgLoaded ? "kova-img-ready" : "kova-img-loading"}
+                />
+              </div>
+            )}
+
+            {/* Video Orientation Selector (Portrait 9:16 / Landscape 16:9) & Video Upload Control */}
+            {hasVideo && (
+              <div className="kova-video-toolbar" aria-label="Video display controls">
+                <div className="kova-video-toolbar__row">
+                  <div
+                    className="kova-orient-group"
+                    role="radiogroup"
+                    aria-label="Select video orientation"
+                  >
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={videoOrientation === "portrait"}
+                      onClick={() => handleSelectOrientation("portrait")}
+                      disabled={savingOrientation}
+                      className={`kova-orient-btn ${
+                        videoOrientation === "portrait"
+                          ? "kova-orient-btn--active"
+                          : ""
+                      }`}
+                    >
+                      <Smartphone size={14} aria-hidden="true" />
+                      <span>Portrait (9:16)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={videoOrientation === "landscape"}
+                      onClick={() => handleSelectOrientation("landscape")}
+                      disabled={savingOrientation}
+                      className={`kova-orient-btn ${
+                        videoOrientation === "landscape"
+                          ? "kova-orient-btn--active"
+                          : ""
+                      }`}
+                    >
+                      <Monitor size={14} aria-hidden="true" />
+                      <span>Landscape (16:9)</span>
+                    </button>
+                  </div>
+
+                  <div className="kova-video-toolbar__actions">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime,video/*"
+                      onChange={handleVideoFileUpload}
+                      className="kova-sr-file-input"
+                      aria-label="Upload portrait or landscape video"
+                    />
+                    <button
+                      type="button"
+                      className="kova-video-upload-btn"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <Upload size={13} aria-hidden="true" />
+                      <span>Upload Video</span>
+                    </button>
+
+                    {customVideoUrl && (
+                      <button
+                        type="button"
+                        className="kova-video-reset-btn"
+                        onClick={handleResetUploadedVideo}
+                        aria-label="Reset uploaded video"
+                        title="Restore original video"
+                      >
+                        <RotateCcw size={13} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {(uploadedFileName || detectedDims || orientationSaved) && (
+                  <div className="kova-video-toolbar__meta">
+                    {uploadedFileName && (
+                      <span className="kova-video-meta-chip">
+                        {uploadedFileName}
+                      </span>
+                    )}
+                    {detectedDims && (
+                      <span className="kova-video-meta-chip">
+                        {detectedDims.width}×{detectedDims.height} ·{" "}
+                        {detectedDims.height > detectedDims.width
+                          ? "Natural Portrait"
+                          : "Natural Landscape"}
+                      </span>
+                    )}
+                    {orientationSaved && (
+                      <span className="kova-video-meta-saved">
+                        <Check size={12} aria-hidden="true" />
+                        <span>Orientation saved</span>
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
           </div>
 
