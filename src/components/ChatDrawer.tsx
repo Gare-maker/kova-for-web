@@ -3,13 +3,21 @@
 import React, { useEffect, useState, useRef } from "react";
 import { X, Send, MessageCircle, ShieldCheck } from "lucide-react";
 import type { Vendor, Product, ChatConversation, ChatMessage } from "@/lib/types";
-import { formatNaira, getInitials } from "@/lib/format";
+import { formatNaira, formatListingTitle, formatBusinessName, getInitials } from "@/lib/format";
+
+export interface AuthenticatedChatUser {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string;
+}
 
 interface ChatDrawerProps {
   open: boolean;
   onClose: () => void;
   vendor: Vendor;
   product?: Product | null;
+  authenticatedUser?: AuthenticatedChatUser | null;
 }
 
 const GUEST_SESSION_KEY = "kova_guest_session";
@@ -35,9 +43,15 @@ function getOrCreateGuestSession(): {
   return fresh;
 }
 
-export function ChatDrawer({ open, onClose, vendor, product }: ChatDrawerProps) {
-  const [guestName, setGuestName] = useState("");
-  const [guestPhone, setGuestPhone] = useState("");
+export function ChatDrawer({
+  open,
+  onClose,
+  vendor,
+  product,
+  authenticatedUser,
+}: ChatDrawerProps) {
+  const [guestName, setGuestName] = useState(authenticatedUser?.name ?? "");
+  const [guestPhone, setGuestPhone] = useState(authenticatedUser?.phone ?? "");
   const [sessionId, setSessionId] = useState("");
   const [conversation, setConversation] = useState<ChatConversation | null>(
     null
@@ -48,8 +62,26 @@ export function ChatDrawer({ open, onClose, vendor, product }: ChatDrawerProps) 
   const [loading, setLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  const vendorDisplayName = formatBusinessName(vendor.fullName);
+  const productDisplayTitle = product ? formatListingTitle(product) : "";
+
   useEffect(() => {
     if (!open) return;
+
+    if (authenticatedUser) {
+      const userSessionId = `kova_user_${authenticatedUser.id}`;
+      setSessionId(userSessionId);
+      setGuestName(authenticatedUser.name);
+      setGuestPhone(authenticatedUser.phone);
+      startOrResume(
+        userSessionId,
+        authenticatedUser.name,
+        authenticatedUser.phone,
+        authenticatedUser.id
+      );
+      return;
+    }
+
     const saved = getOrCreateGuestSession();
     setSessionId(saved.sessionId);
     if (saved.name) setGuestName(saved.name);
@@ -60,7 +92,7 @@ export function ChatDrawer({ open, onClose, vendor, product }: ChatDrawerProps) 
       startOrResume(saved.sessionId, saved.name, saved.phone);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, vendor.id, product?.id]);
+  }, [open, vendor.id, product?.id, authenticatedUser?.id]);
 
   // Poll for vendor responses every 2.5 seconds
   useEffect(() => {
@@ -89,7 +121,8 @@ export function ChatDrawer({ open, onClose, vendor, product }: ChatDrawerProps) 
   async function startOrResume(
     sid: string,
     name: string,
-    phone: string
+    phone: string,
+    kovaUserId?: string
   ) {
     setLoading(true);
     setError(null);
@@ -103,6 +136,7 @@ export function ChatDrawer({ open, onClose, vendor, product }: ChatDrawerProps) 
           guestSessionId: sid,
           customerName: name,
           customerPhone: phone,
+          kovaUserId: kovaUserId ?? null,
         }),
       });
       const data = await res.json();
@@ -135,10 +169,9 @@ export function ChatDrawer({ open, onClose, vendor, product }: ChatDrawerProps) 
     startOrResume(sessionId, guestName.trim(), guestPhone.trim());
   };
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!conversation || !draft.trim()) return;
-    const text = draft.trim();
+  const sendMessageText = async (rawText: string) => {
+    if (!conversation || !rawText.trim()) return;
+    const text = rawText.trim();
     setDraft("");
 
     try {
@@ -159,6 +192,11 @@ export function ChatDrawer({ open, onClose, vendor, product }: ChatDrawerProps) 
     } catch {
       setError("Failed to send message. Please try again.");
     }
+  };
+
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await sendMessageText(draft);
   };
 
   if (!open) return null;
@@ -198,10 +236,10 @@ export function ChatDrawer({ open, onClose, vendor, product }: ChatDrawerProps) 
             </div>
             <div>
               <div style={{ fontWeight: 800, fontSize: "0.95rem" }}>
-                {vendor.fullName}
+                {vendorDisplayName}
               </div>
-              <div style={{ fontSize: "0.75rem", opacity: 0.8 }}>
-                @{vendor.username} · Synced with Kova App
+              <div style={{ fontSize: "0.75rem", opacity: 0.85 }}>
+                Direct Vendor Chat · Kova App
               </div>
             </div>
           </div>
@@ -225,7 +263,7 @@ export function ChatDrawer({ open, onClose, vendor, product }: ChatDrawerProps) 
           <div className="chat-panel__product-bar">
             <img
               src={product.images[0] || "/products/desk.svg"}
-              alt={product.name}
+              alt={productDisplayTitle}
               style={{
                 width: 38,
                 height: 38,
@@ -244,7 +282,7 @@ export function ChatDrawer({ open, onClose, vendor, product }: ChatDrawerProps) 
                   textOverflow: "ellipsis",
                 }}
               >
-                {product.name}
+                {productDisplayTitle}
               </div>
               <div style={{ color: "var(--brand-dark)", fontWeight: 800 }}>
                 {formatNaira(product.price)}
@@ -354,12 +392,34 @@ export function ChatDrawer({ open, onClose, vendor, product }: ChatDrawerProps) 
                   style={{
                     textAlign: "center",
                     color: "var(--muted)",
-                    fontSize: "0.88rem",
-                    marginTop: "2rem",
+                    fontSize: "0.86rem",
+                    marginTop: "1.4rem",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: "0.75rem",
                   }}
                 >
-                  Say hello to {vendor.fullName}! Your message will appear in
-                  their Kova app immediately.
+                  <div>
+                    Ask {vendorDisplayName} about this item, confirm details, or
+                    discuss delivery before payment.
+                  </div>
+                  <div className="kova-chat-quick-prompts">
+                    {[
+                      "Is this still available?",
+                      "What are the delivery or pickup options?",
+                      "Can you confirm the details before I make payment?",
+                    ].map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        className="kova-chat-quick-chip"
+                        onClick={() => sendMessageText(prompt)}
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               ) : (
                 messages.map((m) => (

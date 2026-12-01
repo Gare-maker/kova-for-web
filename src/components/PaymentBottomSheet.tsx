@@ -25,6 +25,11 @@ interface PaymentBottomSheetProps {
   product: Product;
   vendor: Vendor;
   maxQuantity: number;
+  initialCustomer?: {
+    name?: string;
+    email?: string;
+    phone?: string;
+  };
 }
 
 export function PaymentBottomSheet({
@@ -33,6 +38,7 @@ export function PaymentBottomSheet({
   product,
   vendor,
   maxQuantity,
+  initialCustomer,
 }: PaymentBottomSheetProps) {
   const router = useRouter();
   const displayName = formatBusinessName(vendor.fullName);
@@ -46,9 +52,9 @@ export function PaymentBottomSheet({
     "inspection"
   );
   const [quantity, setQuantity] = useState(1);
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [fullName, setFullName] = useState(initialCustomer?.name ?? "");
+  const [email, setEmail] = useState(initialCustomer?.email ?? "");
+  const [phone, setPhone] = useState(initialCustomer?.phone ?? "");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [notes, setNotes] = useState("");
 

@@ -3,9 +3,7 @@ import {
   getProductWithVendor,
   readDb,
   getEffectiveAvailability,
-  updateProductVideoOrientation,
 } from "@/lib/db";
-import type { VideoOrientation } from "@/lib/types";
 
 export async function GET(
   _req: Request,
@@ -32,40 +30,4 @@ export async function GET(
     },
     vendor: result.vendor,
   });
-}
-
-export async function PATCH(
-  req: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const { id } = await context.params;
-    const body = await req.json();
-    const orientation = body?.videoOrientation;
-
-    if (orientation !== "portrait" && orientation !== "landscape") {
-      return NextResponse.json(
-        { error: "videoOrientation must be 'portrait' or 'landscape'." },
-        { status: 400 }
-      );
-    }
-
-    const updated = updateProductVideoOrientation(
-      id,
-      orientation as VideoOrientation
-    );
-    if (!updated) {
-      return NextResponse.json(
-        { error: "The product you're looking for could not be found." },
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json({ product: updated });
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid request payload." },
-      { status: 400 }
-    );
-  }
 }

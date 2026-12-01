@@ -48,16 +48,7 @@ export function ListingCard({ product, href }: ListingCardProps) {
                 <path d="M8 5v14l11-7z" />
               </svg>
             </span>
-            <span
-              className="ref-video-pill"
-              aria-label={
-                product.videoOrientation === "portrait"
-                  ? "Portrait 9:16 video listing"
-                  : product.videoOrientation === "landscape"
-                  ? "Landscape 16:9 video listing"
-                  : "Video listing"
-              }
-            >
+            <span className="ref-video-pill" aria-label="Video listing">
               <svg
                 width="8"
                 height="8"
@@ -67,11 +58,7 @@ export function ListingCard({ product, href }: ListingCardProps) {
               >
                 <path d="M8 5v14l11-7z" />
               </svg>
-              {product.videoOrientation === "portrait"
-                ? "9:16 Video"
-                : product.videoOrientation === "landscape"
-                ? "16:9 Video"
-                : "Video"}
+              Video
             </span>
           </>
         )}

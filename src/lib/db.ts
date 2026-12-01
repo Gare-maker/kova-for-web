@@ -16,7 +16,6 @@ import {
   ChatMessage,
   CustomerInfo,
   VerificationStatus,
-  VideoOrientation,
 } from "./types";
 import { calculateCommission, formatListingTitle } from "./format";
 import {
@@ -1178,19 +1177,6 @@ export function toggleProductAvailability(
   if (typeof quantity === "number") {
     product.quantity = Math.max(0, quantity);
   }
-  product.updatedAt = new Date().toISOString();
-  writeDb(db);
-  return product;
-}
-
-export function updateProductVideoOrientation(
-  productId: string,
-  videoOrientation: VideoOrientation
-): Product | null {
-  const db = readDb();
-  const product = db.products.find((p) => p.id === productId);
-  if (!product) return null;
-  product.videoOrientation = videoOrientation;
   product.updatedAt = new Date().toISOString();
   writeDb(db);
   return product;

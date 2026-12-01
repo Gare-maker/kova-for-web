@@ -1,9 +1,15 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Search, ShoppingBag } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  ShoppingBag,
+} from "lucide-react";
 import type { Vendor, Product } from "@/lib/types";
 import { getInitials, formatBusinessName } from "@/lib/format";
 import { groupProductsByCategory } from "@/lib/categories";
@@ -46,6 +52,88 @@ function VerifiedSeal({ size = 22 }: { size?: number }) {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+function CategoryShelfRow({
+  categoryName,
+  products,
+}: {
+  categoryName: string;
+  products: StorefrontProduct[];
+}) {
+  const shelfRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(products.length > 2);
+
+  const updateScrollEdges = useCallback(() => {
+    const el = shelfRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    setCanScrollLeft(el.scrollLeft > 8);
+    setCanScrollRight(maxScroll - el.scrollLeft > 8);
+  }, []);
+
+  useEffect(() => {
+    updateScrollEdges();
+    const el = shelfRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => updateScrollEdges());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [updateScrollEdges, products.length]);
+
+  const scrollByStep = (direction: -1 | 1) => {
+    const el = shelfRef.current;
+    if (!el) return;
+    const step = Math.max(220, Math.round(el.clientWidth * 0.72));
+    el.scrollBy({ left: direction * step, behavior: "smooth" });
+  };
+
+  return (
+    <div
+      className={`category-shelf-wrap ${
+        canScrollRight ? "category-shelf-wrap--more-right" : ""
+      }`}
+    >
+      {canScrollLeft && (
+        <button
+          type="button"
+          className="category-shelf-nav category-shelf-nav--left"
+          onClick={() => scrollByStep(-1)}
+          aria-label={`Scroll ${categoryName} left`}
+        >
+          <ChevronLeft size={18} strokeWidth={2.1} />
+        </button>
+      )}
+
+      <div
+        ref={shelfRef}
+        onScroll={updateScrollEdges}
+        className={`category-shelf ${
+          products.length <= 2
+            ? "category-shelf--compact"
+            : "category-shelf--peek"
+        }`}
+      >
+        {products.map((product) => (
+          <div key={product.id} className="category-shelf__item">
+            <ListingCard product={product} href={`/product/${product.id}`} />
+          </div>
+        ))}
+      </div>
+
+      {canScrollRight && (
+        <button
+          type="button"
+          className="category-shelf-nav category-shelf-nav--right"
+          onClick={() => scrollByStep(1)}
+          aria-label={`Scroll ${categoryName} right`}
+        >
+          <ChevronRight size={18} strokeWidth={2.1} />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -188,22 +276,10 @@ export function StorefrontClient({
                     </span>
                   </Link>
 
-                  <div
-                    className={`category-shelf ${
-                      group.products.length <= 2
-                        ? "category-shelf--compact"
-                        : ""
-                    }`}
-                  >
-                    {group.products.map((product) => (
-                      <div key={product.id} className="category-shelf__item">
-                        <ListingCard
-                          product={product}
-                          href={`/product/${product.id}`}
-                        />
-                      </div>
-                    ))}
-                  </div>
+                  <CategoryShelfRow
+                    categoryName={group.name}
+                    products={group.products}
+                  />
                 </section>
               ))}
             </div>
