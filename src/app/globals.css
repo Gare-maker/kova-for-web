@@ -1161,6 +1161,16 @@ select {
   border-radius: 13px;
   white-space: nowrap;
 }
+.ref-make-payment-btn--download {
+  margin-top: 0;
+  height: 46px;
+  padding-inline: 0.72rem;
+  gap: 0.36rem;
+  font-size: clamp(0.69rem, 3.05vw, 0.86rem);
+  letter-spacing: -0.015em;
+  border-radius: 13px;
+  white-space: nowrap;
+}
 .ref-make-payment-btn:hover:not(:disabled) {
   background: var(--brand-dark);
   transform: translateY(-1px);
@@ -3250,12 +3260,6 @@ select {
   line-height: 1.4;
 }
 
-.category-inline-search {
-  margin-top: 1rem;
-  max-width: 480px;
-  height: 42px;
-}
-
 /* =========================================================
    AUTO-ADAPTIVE MEDIA VIEWING STAGE (PORTRAIT & LANDSCAPE)
    (PRESERVES EXISTING TWO-COLUMN LAYOUT & SIDEBAR PANEL)
@@ -3942,9 +3946,9 @@ select {
 
 .app-download-card__title {
   margin: 0;
-  font-size: clamp(1.12rem, 4.4vw, 1.42rem);
+  font-size: clamp(0.82rem, 3.45vw, 1.18rem);
   font-weight: 700;
-  letter-spacing: -0.024em;
+  letter-spacing: -0.022em;
   color: var(--ink-strong);
   line-height: 1.24;
 }
@@ -4061,143 +4065,91 @@ select {
 }
 
 /* =========================================================
-   CAPTURE GALLERY CONFIRMATION TOAST & SAVED IMAGE VIEWER
+   CAPTURED PRODUCT CARD POP-UP (SHARE ON WHATSAPP & DONE)
    ========================================================= */
-@keyframes toastSlideUp {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 16px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
-
-.kova-capture-toast {
-  position: fixed;
-  left: 50%;
-  bottom: calc(1.15rem + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  z-index: 1700;
-  width: min(460px, calc(100vw - 1.5rem));
-  background: #111827;
-  color: #ffffff;
-  border-radius: 16px;
-  padding: 0.78rem 0.88rem;
-  box-shadow: 0 18px 42px -12px rgba(17, 24, 39, 0.42);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  animation: toastSlideUp 180ms var(--ease-out) forwards;
-}
-
-.kova-capture-toast__left {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-width: 0;
-}
-
-.kova-capture-toast__icon {
-  color: #4ade80;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
-.kova-capture-toast__msg {
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.kova-capture-toast__actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.38rem;
-  flex: none;
-}
-
-.kova-capture-toast__view {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  padding: 0.4rem 0.72rem;
-  border-radius: 999px;
-  border: none;
-  background: #ffffff;
-  color: #111827;
-  font-size: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.kova-capture-toast__view:hover {
-  background: #f3f4f6;
-}
-
-.kova-capture-toast__close {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.kova-capture-toast__close:hover {
-  background: rgba(255, 255, 255, 0.24);
-}
-
-.kova-capture-viewer {
+.kova-capture-modal {
   width: min(440px, 100%);
   max-height: 92dvh;
   overflow-y: auto;
   background: #ffffff;
   border: 1px solid var(--line-strong);
-  border-radius: 20px;
-  padding: 1.2rem;
-  box-shadow: 0 24px 60px -18px rgba(17, 24, 39, 0.32);
+  border-radius: 22px;
+  padding: 1.15rem;
+  box-shadow: 0 24px 60px -18px rgba(17, 24, 39, 0.28);
   animation: dropdownOpen 180ms var(--ease-out) forwards;
 }
 
-.kova-capture-viewer__frame {
-  border-radius: 14px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  background: #f8f9fa;
-  margin-bottom: 1rem;
+.kova-capture-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
 }
 
-.kova-capture-viewer__img {
+.kova-captured-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--shadow-soft);
+}
+
+.kova-captured-card__media {
   width: 100%;
-  height: auto;
+  aspect-ratio: 16 / 11;
+  background: #f8f9fa;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+}
+
+.kova-captured-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   display: block;
 }
 
-.kova-capture-viewer__footer {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
+.kova-captured-card__body {
+  padding: 1rem 1.05rem 1.1rem;
 }
 
-.kova-capture-viewer__done {
-  height: 42px;
-  border-radius: 12px;
-  border: none;
-  background: var(--brand);
-  color: #ffffff;
-  font-size: 0.84rem;
+.kova-captured-card__title {
+  margin: 0;
+  font-size: 1.08rem;
   font-weight: 700;
-  cursor: pointer;
+  letter-spacing: -0.02em;
+  color: var(--ink-strong);
+  line-height: 1.26;
 }
 
-.kova-capture-viewer__done:hover {
-  background: var(--brand-dark);
+.kova-captured-card__price {
+  margin-top: 0.42rem;
+  font-size: 1.14rem;
+  font-weight: 800;
+  color: var(--ink-strong);
+  letter-spacing: -0.02em;
+}
+
+.kova-captured-card__desc {
+  margin: 0.7rem 0 0;
+  font-size: 0.81rem;
+  color: var(--ink-soft);
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.kova-capture-modal__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.kova-capture-done-btn {
+  width: 100%;
+  height: 44px;
 }

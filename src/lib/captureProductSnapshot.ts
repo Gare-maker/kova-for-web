@@ -78,46 +78,6 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-export function triggerImageDownload(dataUrl: string, fileName: string): void {
-  if (typeof document === "undefined") return;
-  const link = document.createElement("a");
-  link.href = dataUrl;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
-
-export async function saveImageToGalleryOrDownload(
-  dataUrl: string,
-  fileName: string,
-  title: string
-): Promise<void> {
-  if (
-    typeof navigator !== "undefined" &&
-    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) &&
-    typeof navigator.share === "function" &&
-    typeof navigator.canShare === "function"
-  ) {
-    try {
-      const response = await fetch(dataUrl);
-      const blob = await response.blob();
-      const file = new File([blob], fileName, { type: "image/png" });
-      if (navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          title,
-          files: [file],
-        });
-        return;
-      }
-    } catch {
-      // Fallback smoothly to standard file download
-    }
-  }
-
-  triggerImageDownload(dataUrl, fileName);
-}
-
 export async function captureProductSnapshot(params: {
   product: Product;
   vendor: Vendor;
@@ -138,14 +98,14 @@ export async function captureProductSnapshot(params: {
     product.category.toLowerCase().includes("apartment");
 
   const width = 900;
-  const height = 1280;
+  const height = 1260;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return { ok: false };
 
-  // Clean bright white background
+  // Clean bright white card matching the product details sheet design
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, width, height);
 
@@ -156,20 +116,20 @@ export async function captureProductSnapshot(params: {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Top Header Strip: Vendor on left, Powered by Kova on right
+  // Header: Vendor on left, Powered by Kova on right
   ctx.fillStyle = "#111827";
-  ctx.font = '700 26px "Nunito Sans", system-ui, -apple-system, sans-serif';
-  ctx.fillText(vendorHandle, 68, 86);
+  ctx.font = '700 25px "Nunito Sans", system-ui, -apple-system, sans-serif';
+  ctx.fillText(vendorHandle, 68, 84);
 
   ctx.fillStyle = "#6b7280";
-  ctx.font = '600 19px "Nunito Sans", system-ui, -apple-system, sans-serif';
+  ctx.font = '600 18px "Nunito Sans", system-ui, -apple-system, sans-serif';
   const brandLabel = "Powered by Kova";
   const brandW = ctx.measureText(brandLabel).width;
-  ctx.fillText(brandLabel, width - 68 - brandW, 84);
+  ctx.fillText(brandLabel, width - 68 - brandW, 82);
 
-  // Product Media Frame (maintains original image aspect ratio without distortion)
+  // Product Media (natural proportions, no distortion)
   const imgX = 68;
-  const imgY = 116;
+  const imgY = 112;
   const imgW = width - 136;
   const imgH = 510;
 
@@ -195,8 +155,8 @@ export async function captureProductSnapshot(params: {
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Category pill
-  let cursorY = 668;
+  // Category Pill
+  let cursorY = 664;
   ctx.font = '700 18px "Nunito Sans", system-ui, -apple-system, sans-serif';
   const catText = product.category;
   const catPadW = ctx.measureText(catText).width + 32;
@@ -218,7 +178,7 @@ export async function captureProductSnapshot(params: {
   ctx.fillText(priceText, 68, cursorY + 14);
   cursorY += 56;
 
-  // Location & Condition / Property Fee details (no internal Product ID)
+  // Location & Condition / Property Fees (No internal Product ID)
   ctx.fillStyle = "#4b5563";
   ctx.font = '600 20px "Nunito Sans", system-ui, -apple-system, sans-serif';
   const metaLine = isProperty
@@ -229,15 +189,15 @@ export async function captureProductSnapshot(params: {
   cursorY = drawWrappedText(ctx, metaLine, 68, cursorY, imgW, 28, 2);
   cursorY += 12;
 
-  // Product Description
+  // Description
   ctx.fillStyle = "#6b7280";
   ctx.font = '400 20px "Nunito Sans", system-ui, -apple-system, sans-serif';
   cursorY = drawWrappedText(ctx, product.description, 68, cursorY, imgW, 30, 3);
   cursorY += 16;
 
-  // Clean Product Link Card (No internal Product ID)
-  const boxY = Math.min(cursorY, height - 186);
-  drawRoundedRect(ctx, 68, boxY, imgW, 118, 16);
+  // Product Link Box (No internal Product ID)
+  const boxY = Math.min(cursorY, height - 182);
+  drawRoundedRect(ctx, 68, boxY, imgW, 114, 16);
   ctx.fillStyle = "#f8f9fa";
   ctx.fill();
   ctx.strokeStyle = "#e5e7eb";
@@ -246,11 +206,11 @@ export async function captureProductSnapshot(params: {
 
   ctx.fillStyle = "#6b7280";
   ctx.font = '700 16px "Nunito Sans", system-ui, -apple-system, sans-serif';
-  ctx.fillText("PRODUCT LINK", 92, boxY + 38);
+  ctx.fillText("PRODUCT LINK", 92, boxY + 36);
 
   ctx.fillStyle = "#111827";
   ctx.font = '600 20px "Nunito Sans", system-ui, -apple-system, sans-serif';
-  drawWrappedText(ctx, productUrl, 92, boxY + 74, imgW - 48, 26, 2);
+  drawWrappedText(ctx, productUrl, 92, boxY + 72, imgW - 48, 26, 2);
 
   const dataUrl = canvas.toDataURL("image/png");
   const safeSlug = displayTitle
@@ -260,7 +220,70 @@ export async function captureProductSnapshot(params: {
     .slice(0, 40);
   const fileName = `kova-${safeSlug || "product"}.png`;
 
-  triggerImageDownload(dataUrl, fileName);
-
   return { ok: true, dataUrl, fileName };
+}
+
+export async function shareCapturedProductOnWhatsApp(params: {
+  dataUrl: string;
+  fileName: string;
+  title: string;
+  priceLabel: string;
+  description: string;
+  vendorHandle: string;
+  productUrl: string;
+}): Promise<void> {
+  const {
+    dataUrl,
+    fileName,
+    title,
+    priceLabel,
+    description,
+    vendorHandle,
+    productUrl,
+  } = params;
+
+  const shortDesc =
+    description.length > 160
+      ? `${description.slice(0, 157).trim()}...`
+      : description;
+
+  const shareText = [
+    `${title} — ${priceLabel}`,
+    shortDesc,
+    `From ${vendorHandle}`,
+    productUrl,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  // On mobile devices supporting Web Share Level 2 file sharing, attach the captured PNG card directly
+  if (
+    typeof navigator !== "undefined" &&
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function"
+  ) {
+    try {
+      const response = await fetch(dataUrl);
+      const blob = await response.blob();
+      const file = new File([blob], fileName, { type: "image/png" });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title,
+          text: shareText,
+          files: [file],
+        });
+        return;
+      }
+    } catch (err) {
+      // If the user explicitly cancelled native share, don't force another window
+      if (err instanceof Error && err.name === "AbortError") {
+        return;
+      }
+    }
+  }
+
+  // Open WhatsApp directly with the product information ready to choose a contact/vendor
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+  window.open(whatsappUrl, "_blank", "noopener,noreferrer");
 }

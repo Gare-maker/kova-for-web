@@ -162,16 +162,20 @@ export function ProductDetailClient({
   const handleCaptureDetails = async () => {
     setCapturingQuick(true);
     try {
+      const productUrl = buildProductCanonicalUrl(product.id);
       const result = await captureProductSnapshot({
         product,
         vendor,
-        productUrl: buildProductCanonicalUrl(product.id),
+        productUrl,
       });
       if (result.ok && result.dataUrl && result.fileName) {
         setSavedCapture({
           dataUrl: result.dataUrl,
           fileName: result.fileName,
-          title: displayTitle,
+          product,
+          vendor,
+          displayCategory,
+          productUrl,
         });
       }
     } finally {
@@ -336,15 +340,15 @@ export function ProductDetailClient({
                   <button
                     type="button"
                     onClick={handleContinueToKova}
-                    className="ref-make-payment-btn ref-make-payment-btn--compact"
+                    className="ref-make-payment-btn ref-make-payment-btn--download"
                   >
-                    <Smartphone size={17} aria-hidden="true" />
-                    <span>Get Kova to Chat &amp; Pay</span>
+                    <Smartphone size={15} aria-hidden="true" />
+                    <span>Download Kova to Chat and Make Payments</span>
                   </button>
                 ) : (
                   <button
                     type="button"
-                    className="ref-make-payment-btn ref-make-payment-btn--compact"
+                    className="ref-make-payment-btn ref-make-payment-btn--download"
                     disabled
                   >
                     Currently Unavailable

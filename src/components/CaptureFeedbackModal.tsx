@@ -1,13 +1,22 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, Eye, Download, X } from "lucide-react";
-import { saveImageToGalleryOrDownload } from "@/lib/captureProductSnapshot";
+import { MapPin, MessageCircle, X } from "lucide-react";
+import type { Product, Vendor } from "@/lib/types";
+import {
+  formatBusinessName,
+  formatListingTitle,
+  formatNaira,
+} from "@/lib/format";
+import { shareCapturedProductOnWhatsApp } from "@/lib/captureProductSnapshot";
 
 export interface SavedCaptureState {
   dataUrl: string;
   fileName: string;
-  title: string;
+  product: Product;
+  vendor: Vendor;
+  displayCategory: string;
+  productUrl: string;
 }
 
 interface CaptureFeedbackProps {
@@ -16,114 +25,158 @@ interface CaptureFeedbackProps {
 }
 
 export function CaptureFeedback({ capture, onDismiss }: CaptureFeedbackProps) {
-  const [viewerOpen, setViewerOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   if (!capture) return null;
 
+  const { product, vendor, displayCategory, productUrl, dataUrl, fileName } =
+    capture;
+  const displayTitle = formatListingTitle(product);
+  const vendorHandle = formatBusinessName(vendor.fullName);
+  const priceLabel = `${formatNaira(product.price)}${
+    product.pricePeriod
+      ? ` / ${product.pricePeriod.replace(/^Per\s+/i, "")}`
+      : ""
+  }`;
+  const isProperty =
+    product.category.toLowerCase().includes("propert") ||
+    product.category.toLowerCase().includes("apartment");
+
+  const handleShareWhatsApp = async () => {
+    setSharing(true);
+    try {
+      await shareCapturedProductOnWhatsApp({
+        dataUrl,
+        fileName,
+        title: displayTitle,
+        priceLabel,
+        description: product.description,
+        vendorHandle,
+        productUrl,
+      });
+    } finally {
+      setSharing(false);
+    }
+  };
+
   return (
-    <>
-      {!viewerOpen && (
-        <div
-          className="kova-capture-toast"
-          role="status"
-          aria-live="polite"
-        >
-          <div className="kova-capture-toast__left">
-            <span className="kova-capture-toast__icon" aria-hidden="true">
-              <CheckCircle2 size={18} />
-            </span>
-            <span className="kova-capture-toast__msg">
-              Details saved to your gallery.
-            </span>
-          </div>
-
-          <div className="kova-capture-toast__actions">
-            <button
-              type="button"
-              className="kova-capture-toast__view"
-              onClick={() => setViewerOpen(true)}
-            >
-              <Eye size={14} aria-hidden="true" />
-              <span>View Image</span>
-            </button>
-            <button
-              type="button"
-              className="kova-capture-toast__close"
-              onClick={onDismiss}
-              aria-label="Dismiss notification"
-            >
-              <X size={15} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {viewerOpen && (
-        <div
-          className="kova-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Saved product details image"
-          onClick={() => setViewerOpen(false)}
-        >
-          <div
-            className="kova-capture-viewer"
-            onClick={(e) => e.stopPropagation()}
+    <div
+      className="kova-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Captured product details"
+      onClick={onDismiss}
+    >
+      <div
+        className="kova-capture-modal"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="kova-capture-modal__head">
+          <h2 className="kova-share-modal__title">Captured Product Card</h2>
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="kova-sheet__close"
+            aria-label="Close captured card"
           >
-            <div className="kova-share-modal__head">
-              <div>
-                <h2 className="kova-share-modal__title">Saved Product Card</h2>
-                <p className="kova-share-modal__sub">
-                  Details saved to your gallery.
-                </p>
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Exact Product Card Design matching the Product Details Page (No Internal Product ID) */}
+        <div className="kova-captured-card">
+          <div className="kova-captured-card__media">
+            <img
+              src={product.images[0] || "/listings/flat-exterior.jpg"}
+              alt={displayTitle}
+            />
+          </div>
+
+          <div className="kova-captured-card__body">
+            <div className="ref-detail-eyebrow">
+              <span className="ref-detail-cat-pill">{displayCategory}</span>
+            </div>
+
+            <h3 className="kova-captured-card__title">{displayTitle}</h3>
+
+            <div className="kova-captured-card__price">
+              {formatNaira(product.price)}
+              {product.pricePeriod ? (
+                <span className="ref-detail-price__period">
+                  {" "}
+                  / {product.pricePeriod.replace(/^Per\s+/i, "")}
+                </span>
+              ) : null}
+            </div>
+
+            <div className="ref-detail-loc">
+              <MapPin size={13} aria-hidden="true" />
+              <span>{product.location}</span>
+            </div>
+
+            <p className="kova-captured-card__desc">{product.description}</p>
+
+            {isProperty ? (
+              <div className="kova-info-grid kova-info-grid--three">
+                <div className="kova-info-tile">
+                  <div className="ref-fee-label">Inspection</div>
+                  <div className="ref-fee-val">
+                    {formatNaira(
+                      product.inspectionFee && product.inspectionFee > 0
+                        ? product.inspectionFee
+                        : 10000
+                    )}
+                  </div>
+                </div>
+                <div className="kova-info-tile">
+                  <div className="ref-fee-label">Caution fee</div>
+                  <div className="ref-fee-val">
+                    {formatNaira(product.cautionFee ?? 0)}
+                  </div>
+                </div>
+                <div className="kova-info-tile">
+                  <div className="ref-fee-label">Agent fee</div>
+                  <div className="ref-fee-val">
+                    {formatNaira(product.agentFee ?? 17000)}
+                  </div>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setViewerOpen(false)}
-                className="kova-sheet__close"
-                aria-label="Close image preview"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="kova-capture-viewer__frame">
-              <img
-                src={capture.dataUrl}
-                alt={`Captured details for ${capture.title}`}
-                className="kova-capture-viewer__img"
-              />
-            </div>
-
-            <div className="kova-capture-viewer__footer">
-              <button
-                type="button"
-                className="kova-secondary-action"
-                onClick={() =>
-                  saveImageToGalleryOrDownload(
-                    capture.dataUrl,
-                    capture.fileName,
-                    capture.title
-                  )
-                }
-              >
-                <Download size={15} aria-hidden="true" />
-                <span>Save Again</span>
-              </button>
-              <button
-                type="button"
-                className="kova-capture-viewer__done"
-                onClick={() => {
-                  setViewerOpen(false);
-                  onDismiss();
-                }}
-              >
-                Done
-              </button>
-            </div>
+            ) : (
+              <div className="kova-info-grid">
+                <div className="kova-info-tile">
+                  <div className="ref-fee-label">Condition</div>
+                  <div className="ref-fee-val">{product.condition}</div>
+                </div>
+                <div className="kova-info-tile">
+                  <div className="ref-fee-label">Seller</div>
+                  <div className="ref-fee-val">{vendorHandle}</div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
-      )}
-    </>
+
+        {/* Strictly Two Actions: Share on WhatsApp & Done */}
+        <div className="kova-capture-modal__actions">
+          <button
+            type="button"
+            className="ref-make-payment-btn ref-make-payment-btn--compact"
+            onClick={handleShareWhatsApp}
+            disabled={sharing}
+          >
+            <MessageCircle size={16} aria-hidden="true" />
+            <span>{sharing ? "Opening WhatsApp..." : "Share on WhatsApp"}</span>
+          </button>
+
+          <button
+            type="button"
+            className="kova-secondary-action kova-capture-done-btn"
+            onClick={onDismiss}
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

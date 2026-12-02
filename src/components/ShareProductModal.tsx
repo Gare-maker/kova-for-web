@@ -14,6 +14,7 @@ import type { Product, Vendor } from "@/lib/types";
 import { formatBusinessName, formatListingTitle, formatNaira } from "@/lib/format";
 import { buildProductCanonicalUrl } from "@/lib/deepLink";
 import { captureProductSnapshot } from "@/lib/captureProductSnapshot";
+import { getListingDisplayCategory, isAgentProfile } from "@/lib/categories";
 import type { SavedCaptureState } from "./CaptureFeedbackModal";
 
 interface ShareProductModalProps {
@@ -92,7 +93,13 @@ export function ShareProductModal({
         onCaptured?.({
           dataUrl: result.dataUrl,
           fileName: result.fileName,
-          title: displayTitle,
+          product,
+          vendor,
+          displayCategory: getListingDisplayCategory(
+            product,
+            isAgentProfile(vendor)
+          ),
+          productUrl,
         });
         setTimeout(() => setCapturedDone(false), 2600);
       }

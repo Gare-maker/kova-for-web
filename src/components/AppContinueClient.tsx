@@ -268,10 +268,10 @@ export function AppContinueClient({ product, vendor }: AppContinueClientProps) {
           {/* Compact, Single-Line Download & Open-App Card */}
           <section className="surface-card app-download-card app-download-card--compact">
             <h1 className="app-download-card__title app-download-card__title--compact">
-              Get Kova to Chat &amp; Pay
+              Download Kova to Chat and Make Payments
             </h1>
             <p className="app-download-card__desc app-download-card__desc--compact">
-              Chat with the vendor and complete your payment inside Kova.
+              Chat directly with the vendor and complete your purchase inside Kova.
             </p>
 
             {/* Action B: Open Directly in Kova App */}

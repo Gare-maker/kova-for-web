@@ -10,9 +10,9 @@ import { AppContinueClient } from "@/components/AppContinueClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Get Kova to Chat & Pay",
+  title: "Download Kova to Chat and Make Payments",
   description:
-    "Download Kova on Google Play or the Apple App Store, or open the Kova app directly to this product to chat with the vendor and make payment.",
+    "Download Kova on Google Play or the Apple App Store, or open the Kova app directly to this product to chat with the vendor and make payments.",
 };
 
 export default async function AppContinuePage({
