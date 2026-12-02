@@ -14,12 +14,14 @@ import type { Product, Vendor } from "@/lib/types";
 import { formatBusinessName, formatListingTitle, formatNaira } from "@/lib/format";
 import { buildProductCanonicalUrl } from "@/lib/deepLink";
 import { captureProductSnapshot } from "@/lib/captureProductSnapshot";
+import type { SavedCaptureState } from "./CaptureFeedbackModal";
 
 interface ShareProductModalProps {
   open: boolean;
   onClose: () => void;
   product: Product;
   vendor: Vendor;
+  onCaptured?: (saved: SavedCaptureState) => void;
 }
 
 export function ShareProductModal({
@@ -27,6 +29,7 @@ export function ShareProductModal({
   onClose,
   product,
   vendor,
+  onCaptured,
 }: ShareProductModalProps) {
   const [productUrl, setProductUrl] = useState(() =>
     buildProductCanonicalUrl(product.id)
@@ -80,13 +83,18 @@ export function ShareProductModal({
   const handleCaptureSnapshot = async () => {
     setCapturing(true);
     try {
-      const ok = await captureProductSnapshot({
+      const result = await captureProductSnapshot({
         product,
         vendor,
         productUrl,
       });
-      if (ok) {
+      if (result.ok && result.dataUrl && result.fileName) {
         setCapturedDone(true);
+        onCaptured?.({
+          dataUrl: result.dataUrl,
+          fileName: result.fileName,
+          title: displayTitle,
+        });
         setTimeout(() => setCapturedDone(false), 2600);
       }
     } finally {
@@ -200,10 +208,10 @@ export function ShareProductModal({
             {capturedDone ? <Check size={16} /> : <Camera size={16} />}
             <span>
               {capturing
-                ? "Capturing Snapshot..."
+                ? "Capturing..."
                 : capturedDone
-                ? "Product Snapshot Saved (PNG)"
-                : "Capture Product Card (PNG)"}
+                ? "Saved to Your Gallery"
+                : "Capture Product Details"}
             </span>
           </button>
 

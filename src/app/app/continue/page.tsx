@@ -13,9 +13,9 @@ import { AppContinueClient } from "@/components/AppContinueClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Download Kova App to Continue",
+  title: "Download Kova App to Continue Your Purchase",
   description:
-    "Install Kova, sign in or create an account, and automatically return to the exact product you were viewing to chat with the vendor and pay.",
+    "Install the Kova app to chat with the vendor and complete your payment. Opens directly to your selected product.",
 };
 
 export default async function AppContinuePage({
@@ -34,7 +34,7 @@ export default async function AppContinuePage({
 
   const found = targetProductId ? getProductWithVendor(targetProductId) : null;
 
-  // If the visitor is already signed in to Kova, redirect automatically to the exact product
+  // If the visitor is already signed in inside Kova, open the exact product immediately
   const sessionUserId = cookieStore.get(APP_SESSION_COOKIE)?.value;
   const existingUser = sessionUserId ? getUserById(sessionUserId) : null;
   if (existingUser && found) {

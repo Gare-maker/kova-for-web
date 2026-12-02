@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import {
   getEffectiveAvailability,
   getProductWithVendor,
@@ -13,7 +12,7 @@ import {
   formatListingTitle,
   formatNaira,
 } from "@/lib/format";
-import { APP_SESSION_COOKIE, buildAppContinueUrl } from "@/lib/deepLink";
+import { APP_SESSION_COOKIE } from "@/lib/deepLink";
 import { InAppProductClient } from "@/components/InAppProductClient";
 import { KovaFooter } from "@/components/KovaFooter";
 
@@ -64,15 +63,11 @@ export default async function InAppProductPage({
     );
   }
 
-  // Require Kova app account authentication — preserve exact product ID so user
-  // returns automatically to this exact product right after registration/login.
+  // Open directly on the selected product inside Kova. If authentication is needed
+  // for chat or payment, it happens inline while keeping the exact product open.
   const cookieStore = await cookies();
   const userId = cookieStore.get(APP_SESSION_COOKIE)?.value;
   const user = userId ? getUserById(userId) : null;
-
-  if (!user) {
-    redirect(buildAppContinueUrl(result.product.id, result.vendor.username));
-  }
 
   const db = readDb();
   const avail = getEffectiveAvailability(db, result.product);
@@ -81,13 +76,17 @@ export default async function InAppProductPage({
     <InAppProductClient
       product={result.product}
       vendor={result.vendor}
-      user={{
-        id: user.id,
-        name: user.name,
-        firstName: user.firstName,
-        email: user.email,
-        phone: user.phone,
-      }}
+      initialUser={
+        user
+          ? {
+              id: user.id,
+              name: user.name,
+              firstName: user.firstName,
+              email: user.email,
+              phone: user.phone,
+            }
+          : null
+      }
       effectiveAvailable={avail.available}
       effectiveRemaining={avail.remaining}
       unavailableReason={avail.reason ?? null}

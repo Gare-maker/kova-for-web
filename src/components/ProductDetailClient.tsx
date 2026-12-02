@@ -14,16 +14,12 @@ import {
   Share2,
   Camera,
   Smartphone,
-  Star,
-  Check,
-  BadgeCheck,
 } from "lucide-react";
 import type { Vendor, Product, VendorRating } from "@/lib/types";
 import {
   formatNaira,
   formatBusinessName,
   formatListingTitle,
-  getInitials,
 } from "@/lib/format";
 import {
   formatCategoryNameFromSlug,
@@ -40,8 +36,10 @@ import {
 import { captureProductSnapshot } from "@/lib/captureProductSnapshot";
 import { AdaptiveMediaShowcase } from "./AdaptiveMediaShowcase";
 import { ShareProductModal } from "./ShareProductModal";
-import { UserProfileModal } from "./UserProfileModal";
-import { RateVendorModal } from "./RateVendorModal";
+import {
+  CaptureFeedback,
+  type SavedCaptureState,
+} from "./CaptureFeedbackModal";
 import { KovaFooter } from "./KovaFooter";
 
 interface ProductDetailClientProps {
@@ -81,14 +79,10 @@ export function ProductDetailClient({
   const searchParams = useSearchParams();
 
   const [shareOpen, setShareOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [rateOpen, setRateOpen] = useState(false);
-  const [liveRating, setLiveRating] = useState(vendor.rating);
-  const [liveRatingCount, setLiveRatingCount] = useState(
-    vendor.ratingCount ?? 120
-  );
   const [capturingQuick, setCapturingQuick] = useState(false);
-  const [capturedQuick, setCapturedQuick] = useState(false);
+  const [savedCapture, setSavedCapture] = useState<SavedCaptureState | null>(
+    null
+  );
   const [continuingToApp, setContinuingToApp] = useState(false);
 
   const displayName = formatBusinessName(vendor.fullName);
@@ -167,8 +161,8 @@ export function ProductDetailClient({
       createdAt: new Date().toISOString(),
     };
 
-    // Persist deferred deep-link context on client & server cookie so product ID
-    // survives download, installation, registration, and login.
+    // Persist deferred deep-link context on client & server cookie so the exact
+    // product ID survives download, installation, and opening Kova.
     savePendingDeepLinkClient(payload);
     try {
       await fetch("/api/deeplink/pending", {
@@ -177,10 +171,10 @@ export function ProductDetailClient({
         body: JSON.stringify(payload),
       });
     } catch {
-      // Client localStorage + cookie already hold the deferred deep link
+      // Client localStorage + cookie already preserve the deferred deep link
     }
 
-    // Attempt non-blocking native deep link on mobile devices before navigating to handoff
+    // Attempt non-blocking native deep link on mobile devices before navigating
     if (
       typeof navigator !== "undefined" &&
       /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
@@ -194,24 +188,27 @@ export function ProductDetailClient({
           iframe.remove();
         }, 650);
       } catch {
-        // Fallback immediately to app continue/store handoff
+        // Fallback immediately to clean app download handoff
       }
     }
 
     router.push(appContinueHref);
   };
 
-  const handleQuickCapture = async () => {
+  const handleCaptureDetails = async () => {
     setCapturingQuick(true);
     try {
-      const ok = await captureProductSnapshot({
+      const result = await captureProductSnapshot({
         product,
         vendor,
         productUrl: buildProductCanonicalUrl(product.id),
       });
-      if (ok) {
-        setCapturedQuick(true);
-        setTimeout(() => setCapturedQuick(false), 2400);
+      if (result.ok && result.dataUrl && result.fileName) {
+        setSavedCapture({
+          dataUrl: result.dataUrl,
+          fileName: result.fileName,
+          title: displayTitle,
+        });
       }
     } finally {
       setCapturingQuick(false);
@@ -239,7 +236,7 @@ export function ProductDetailClient({
             displayTitle={displayTitle}
           />
 
-          {/* 2. Elevated Product Details, Vendor Identity, Share/Capture & App Handoff */}
+          {/* 2. Product-Focused Details Sheet (No Duplicate Vendor Profile Section) */}
           <div className="ref-detail-sheet">
             <div className="ref-detail-sheet__inner">
               {/* Category & Availability Eyebrow */}
@@ -345,48 +342,6 @@ export function ProductDetailClient({
                 </div>
               )}
 
-              {/* Vendor Identity Card */}
-              <button
-                type="button"
-                className="kova-vendor-card"
-                onClick={() => setProfileOpen(true)}
-                aria-label={`View vendor profile for ${displayName}`}
-              >
-                <div className="kova-vendor-card__avatar">
-                  {vendor.avatarUrl ? (
-                    <img src={vendor.avatarUrl} alt={displayName} />
-                  ) : (
-                    <span>{getInitials(displayName)}</span>
-                  )}
-                </div>
-                <div className="kova-vendor-card__body">
-                  <div className="kova-vendor-card__name-row">
-                    <strong>{displayName}</strong>
-                    {vendor.verificationStatus === "verified" && (
-                      <BadgeCheck
-                        size={15}
-                        color="#1D9BF0"
-                        aria-label="Verified vendor"
-                      />
-                    )}
-                  </div>
-                  <div className="kova-vendor-card__meta">
-                    <span>{vendor.categoryBadge || vendor.role}</span>
-                    <span>·</span>
-                    <span className="kova-vendor-card__rating">
-                      <Star
-                        size={11}
-                        fill="#facc15"
-                        color="#facc15"
-                        aria-hidden="true"
-                      />
-                      {liveRating.toFixed(1)} ({liveRatingCount})
-                    </span>
-                  </div>
-                </div>
-                <span className="kova-vendor-card__pill">View Profile</span>
-              </button>
-
               {/* Share & Capture Product Details Row */}
               <div className="kova-share-bar">
                 <button
@@ -400,25 +355,17 @@ export function ProductDetailClient({
                 <button
                   type="button"
                   className="kova-secondary-action"
-                  onClick={handleQuickCapture}
+                  onClick={handleCaptureDetails}
                   disabled={capturingQuick}
                 >
-                  {capturedQuick ? (
-                    <Check size={15} aria-hidden="true" />
-                  ) : (
-                    <Camera size={15} aria-hidden="true" />
-                  )}
+                  <Camera size={15} aria-hidden="true" />
                   <span>
-                    {capturingQuick
-                      ? "Capturing..."
-                      : capturedQuick
-                      ? "Snapshot Saved"
-                      : "Capture Details"}
+                    {capturingQuick ? "Capturing..." : "Capture Product Details"}
                   </span>
                 </button>
               </div>
 
-              {/* Primary Solid-Green CTA: Download Kova App to Continue */}
+              {/* Primary Solid-Green CTA: Download Kova App to Continue Your Purchase */}
               <div className="ref-detail-cta-wrap">
                 {effectiveAvailable ? (
                   <button
@@ -431,7 +378,7 @@ export function ProductDetailClient({
                     <span>
                       {continuingToApp
                         ? "Opening Kova..."
-                        : "Download Kova App to Continue"}
+                        : "Download Kova App to Continue Your Purchase"}
                     </span>
                   </button>
                 ) : (
@@ -447,9 +394,8 @@ export function ProductDetailClient({
                 <p className="ref-detail-trust-note">
                   <ShieldCheck size={13} aria-hidden="true" />
                   <span>
-                    Chat directly with {displayName} and complete payment inside
-                    the Kova app — this exact product opens automatically after
-                    sign in.
+                    Install the Kova app to chat with the vendor and complete
+                    your payment.
                   </span>
                 </p>
               </div>
@@ -465,27 +411,15 @@ export function ProductDetailClient({
         onClose={() => setShareOpen(false)}
         product={product}
         vendor={vendor}
-      />
-
-      <UserProfileModal
-        open={profileOpen}
-        onClose={() => setProfileOpen(false)}
-        vendor={vendor}
-        rating={liveRating}
-        listingsCount={vendor.stats.posts}
-        onRateUser={() => setRateOpen(true)}
-      />
-
-      <RateVendorModal
-        open={rateOpen}
-        onClose={() => setRateOpen(false)}
-        vendor={vendor}
-        currentRating={liveRating}
-        currentRatingCount={liveRatingCount}
-        onRated={(nextRating, nextCount) => {
-          setLiveRating(nextRating);
-          setLiveRatingCount(nextCount);
+        onCaptured={(saved) => {
+          setShareOpen(false);
+          setSavedCapture(saved);
         }}
+      />
+
+      <CaptureFeedback
+        capture={savedCapture}
+        onDismiss={() => setSavedCapture(null)}
       />
     </>
   );

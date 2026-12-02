@@ -1,6 +1,12 @@
 import type { Product, Vendor } from "./types";
 import { formatBusinessName, formatListingTitle, formatNaira } from "./format";
 
+export interface CaptureSnapshotResult {
+  ok: boolean;
+  dataUrl?: string;
+  fileName?: string;
+}
+
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
@@ -30,7 +36,11 @@ function drawWrappedText(
     if (ctx.measureText(testLine).width > maxWidth && line) {
       lineCount += 1;
       if (lineCount === maxLines) {
-        ctx.fillText(`${line.slice(0, Math.max(0, line.length - 1))}…`, x, currentY);
+        ctx.fillText(
+          `${line.slice(0, Math.max(0, line.length - 1))}…`,
+          x,
+          currentY
+        );
         return currentY + lineHeight;
       }
       ctx.fillText(line, x, currentY);
@@ -68,12 +78,53 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
+export function triggerImageDownload(dataUrl: string, fileName: string): void {
+  if (typeof document === "undefined") return;
+  const link = document.createElement("a");
+  link.href = dataUrl;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+export async function saveImageToGalleryOrDownload(
+  dataUrl: string,
+  fileName: string,
+  title: string
+): Promise<void> {
+  // On mobile devices supporting Web Share Level 2 file sharing, allow saving directly to gallery
+  if (
+    typeof navigator !== "undefined" &&
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function"
+  ) {
+    try {
+      const response = await fetch(dataUrl);
+      const blob = await response.blob();
+      const file = new File([blob], fileName, { type: "image/png" });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title,
+          files: [file],
+        });
+        return;
+      }
+    } catch {
+      // Fallback smoothly to standard image download
+    }
+  }
+
+  triggerImageDownload(dataUrl, fileName);
+}
+
 export async function captureProductSnapshot(params: {
   product: Product;
   vendor: Vendor;
   productUrl: string;
-}): Promise<boolean> {
-  if (typeof window === "undefined") return false;
+}): Promise<CaptureSnapshotResult> {
+  if (typeof window === "undefined") return { ok: false };
 
   const { product, vendor, productUrl } = params;
   const displayTitle = formatListingTitle(product);
@@ -85,18 +136,17 @@ export async function captureProductSnapshot(params: {
   }`;
 
   const width = 900;
-  const height = 1140;
+  const height = 1220;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return false;
+  if (!ctx) return { ok: false };
 
-  // Clean bright white background
+  // Clean bright white canvas
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle card border
   drawRoundedRect(ctx, 28, 28, width - 56, height - 56, 28);
   ctx.fillStyle = "#ffffff";
   ctx.fill();
@@ -104,25 +154,25 @@ export async function captureProductSnapshot(params: {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Header strip: Vendor handle & Kova label
+  // Top Header Strip
   ctx.fillStyle = "#111827";
-  ctx.font = '700 28px "Nunito Sans", system-ui, -apple-system, sans-serif';
-  ctx.fillText(vendorHandle, 68, 92);
+  ctx.font = '700 26px "Nunito Sans", system-ui, -apple-system, sans-serif';
+  ctx.fillText(vendorHandle, 68, 88);
 
   ctx.fillStyle = "#6b7280";
-  ctx.font = '600 20px "Nunito Sans", system-ui, -apple-system, sans-serif';
-  const badgeText = "Kova Showroom";
-  const badgeWidth = ctx.measureText(badgeText).width;
-  ctx.fillText(badgeText, width - 68 - badgeWidth, 90);
+  ctx.font = '600 19px "Nunito Sans", system-ui, -apple-system, sans-serif';
+  const brandLabel = "Kova Showroom";
+  const brandW = ctx.measureText(brandLabel).width;
+  ctx.fillText(brandLabel, width - 68 - brandW, 86);
 
-  // Product media area (preserves natural image proportion without distortion)
+  // Product Media Frame (maintains original image aspect ratio without distortion)
   const imgX = 68;
-  const imgY = 126;
+  const imgY = 118;
   const imgW = width - 136;
-  const imgH = 540;
+  const imgH = 520;
 
   ctx.save();
-  drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 24);
+  drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 22);
   ctx.fillStyle = "#f8f9fa";
   ctx.fill();
   ctx.clip();
@@ -138,31 +188,37 @@ export async function captureProductSnapshot(params: {
   }
   ctx.restore();
 
-  // Subtle border on media frame
-  drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 24);
+  drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 22);
   ctx.strokeStyle = "#e5e7eb";
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
   // Product Title
   ctx.fillStyle = "#111827";
-  ctx.font = '700 36px "Nunito Sans", system-ui, -apple-system, sans-serif';
-  let cursorY = drawWrappedText(ctx, displayTitle, 68, 728, imgW, 46, 2);
+  ctx.font = '700 35px "Nunito Sans", system-ui, -apple-system, sans-serif';
+  let cursorY = drawWrappedText(ctx, displayTitle, 68, 696, imgW, 44, 2);
 
   // Price
   ctx.fillStyle = "#248740";
-  ctx.font = '800 38px "Nunito Sans", system-ui, -apple-system, sans-serif';
-  ctx.fillText(priceText, 68, cursorY + 20);
-  cursorY += 66;
+  ctx.font = '800 37px "Nunito Sans", system-ui, -apple-system, sans-serif';
+  ctx.fillText(priceText, 68, cursorY + 14);
+  cursorY += 56;
 
-  // Location & Vendor line
+  // Location & Condition / Category metadata
   ctx.fillStyle = "#4b5563";
-  ctx.font = '500 22px "Nunito Sans", system-ui, -apple-system, sans-serif';
-  ctx.fillText(`${product.location}  ·  Seller: ${vendorHandle}`, 68, cursorY);
-  cursorY += 46;
+  ctx.font = '600 21px "Nunito Sans", system-ui, -apple-system, sans-serif';
+  ctx.fillText(`${product.category}  ·  ${product.location}`, 68, cursorY);
+  cursorY += 38;
 
-  // Reference & Unique Product Link Box
-  drawRoundedRect(ctx, 68, cursorY, imgW, 132, 18);
+  // Description excerpt
+  ctx.fillStyle = "#6b7280";
+  ctx.font = '400 21px "Nunito Sans", system-ui, -apple-system, sans-serif';
+  cursorY = drawWrappedText(ctx, product.description, 68, cursorY + 4, imgW, 30, 3);
+  cursorY += 18;
+
+  // Reference ID & Unique Product Link Card
+  const boxY = Math.min(cursorY, height - 196);
+  drawRoundedRect(ctx, 68, boxY, imgW, 128, 16);
   ctx.fillStyle = "#f8f9fa";
   ctx.fill();
   ctx.strokeStyle = "#e5e7eb";
@@ -170,20 +226,17 @@ export async function captureProductSnapshot(params: {
   ctx.stroke();
 
   ctx.fillStyle = "#6b7280";
-  ctx.font = '700 18px "Nunito Sans", system-ui, -apple-system, sans-serif';
-  ctx.fillText(`PRODUCT ID: ${product.id.toUpperCase()}`, 94, cursorY + 42);
+  ctx.font = '700 17px "Nunito Sans", system-ui, -apple-system, sans-serif';
+  ctx.fillText(`PRODUCT ID: ${product.id.toUpperCase()}`, 92, boxY + 40);
 
   ctx.fillStyle = "#111827";
-  ctx.font = '600 21px "Nunito Sans", system-ui, -apple-system, sans-serif';
-  drawWrappedText(ctx, productUrl, 94, cursorY + 82, imgW - 52, 28, 2);
+  ctx.font = '600 20px "Nunito Sans", system-ui, -apple-system, sans-serif';
+  drawWrappedText(ctx, productUrl, 92, boxY + 78, imgW - 48, 26, 2);
 
-  // Trigger PNG download
   const dataUrl = canvas.toDataURL("image/png");
-  const link = document.createElement("a");
-  link.href = dataUrl;
-  link.download = `kova-${product.id}.png`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  return true;
+  const fileName = `kova-${product.id}.png`;
+
+  triggerImageDownload(dataUrl, fileName);
+
+  return { ok: true, dataUrl, fileName };
 }

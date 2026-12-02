@@ -15,10 +15,11 @@ import {
   ShoppingBag,
   Share2,
   Camera,
-  Check,
   BadgeCheck,
   Star,
   LogOut,
+  X,
+  AlertCircle,
 } from "lucide-react";
 import type { Vendor, Product } from "@/lib/types";
 import {
@@ -37,12 +38,18 @@ import { AdaptiveMediaShowcase } from "./AdaptiveMediaShowcase";
 import { ChatDrawer, type AuthenticatedChatUser } from "./ChatDrawer";
 import { PaymentBottomSheet } from "./PaymentBottomSheet";
 import { ShareProductModal } from "./ShareProductModal";
+import {
+  CaptureFeedback,
+  type SavedCaptureState,
+} from "./CaptureFeedbackModal";
 import { KovaFooter } from "./KovaFooter";
+
+type InAppUser = AuthenticatedChatUser & { email: string; firstName: string };
 
 interface InAppProductClientProps {
   product: Product;
   vendor: Vendor;
-  user: AuthenticatedChatUser & { email: string; firstName: string };
+  initialUser: InAppUser | null;
   effectiveAvailable: boolean;
   effectiveRemaining: number;
   unavailableReason: string | null;
@@ -68,17 +75,34 @@ function AmenityIcon({ label }: { label: string }) {
 export function InAppProductClient({
   product,
   vendor,
-  user,
+  initialUser,
   effectiveAvailable,
   effectiveRemaining,
   unavailableReason,
 }: InAppProductClientProps) {
   const router = useRouter();
+  const [user, setUser] = useState<InAppUser | null>(initialUser);
   const [chatOpen, setChatOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [capturingQuick, setCapturingQuick] = useState(false);
-  const [capturedQuick, setCapturedQuick] = useState(false);
+  const [savedCapture, setSavedCapture] = useState<SavedCaptureState | null>(
+    null
+  );
+
+  // Inline in-app auth modal (keeps the exact selected product open — never leaves product)
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"chat" | "pay" | null>(
+    null
+  );
+  const [authTab, setAuthTab] = useState<"register" | "login">("register");
+  const [authName, setAuthName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPhone, setAuthPhone] = useState("");
+  const [authIdentifier, setAuthIdentifier] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const displayName = formatBusinessName(vendor.fullName);
   const displayTitle = formatListingTitle(product);
@@ -100,6 +124,74 @@ export function InAppProductClient({
     clearPendingDeepLinkClient();
   }, [product.id]);
 
+  const handleOpenChat = () => {
+    if (!user) {
+      setPendingAction("chat");
+      setAuthError(null);
+      setAuthModalOpen(true);
+      return;
+    }
+    setChatOpen(true);
+  };
+
+  const handleOpenPayment = () => {
+    if (!user) {
+      setPendingAction("pay");
+      setAuthError(null);
+      setAuthModalOpen(true);
+      return;
+    }
+    setPaymentOpen(true);
+  };
+
+  const handleInlineAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthLoading(true);
+    try {
+      const payload =
+        authTab === "register"
+          ? {
+              mode: "register",
+              name: authName.trim(),
+              email: authEmail.trim(),
+              phone: authPhone.trim(),
+              password: authPassword,
+              productId: product.id,
+            }
+          : {
+              mode: "login",
+              identifier: authIdentifier.trim(),
+              password: authPassword,
+              productId: product.id,
+            };
+
+      const res = await fetch("/api/app/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.user) {
+        setAuthError(data.error || "Unable to sign in. Please try again.");
+        return;
+      }
+
+      setUser(data.user);
+      setAuthModalOpen(false);
+      if (pendingAction === "chat") {
+        setChatOpen(true);
+      } else if (pendingAction === "pay") {
+        setPaymentOpen(true);
+      }
+      setPendingAction(null);
+    } catch {
+      setAuthError("Network error while signing in. Please try again.");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
   const handleLogout = async () => {
     try {
       await fetch("/api/app/auth", {
@@ -108,21 +200,25 @@ export function InAppProductClient({
         body: JSON.stringify({ mode: "logout" }),
       });
     } finally {
+      setUser(null);
       router.replace(`/product/${encodeURIComponent(product.id)}`);
     }
   };
 
-  const handleQuickCapture = async () => {
+  const handleCaptureDetails = async () => {
     setCapturingQuick(true);
     try {
-      const ok = await captureProductSnapshot({
+      const result = await captureProductSnapshot({
         product,
         vendor,
         productUrl: buildProductCanonicalUrl(product.id),
       });
-      if (ok) {
-        setCapturedQuick(true);
-        setTimeout(() => setCapturedQuick(false), 2400);
+      if (result.ok && result.dataUrl && result.fileName) {
+        setSavedCapture({
+          dataUrl: result.dataUrl,
+          fileName: result.fileName,
+          title: displayTitle,
+        });
       }
     } finally {
       setCapturingQuick(false);
@@ -140,16 +236,32 @@ export function InAppProductClient({
 
           <div className="kova-inapp-userbar">
             <span className="kova-inapp-badge">Kova App</span>
-            <span className="kova-inapp-user">Hi, {user.firstName}</span>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="kova-inapp-logout"
-              aria-label="Sign out of Kova"
-              title="Sign out"
-            >
-              <LogOut size={14} />
-            </button>
+            {user ? (
+              <>
+                <span className="kova-inapp-user">Hi, {user.firstName}</span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="kova-inapp-logout"
+                  aria-label="Sign out of Kova"
+                  title="Sign out"
+                >
+                  <LogOut size={14} />
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="kova-vendor-card__pill"
+                onClick={() => {
+                  setPendingAction(null);
+                  setAuthError(null);
+                  setAuthModalOpen(true);
+                }}
+              >
+                Sign In
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -162,7 +274,7 @@ export function InAppProductClient({
             displayTitle={displayTitle}
           />
 
-          {/* 2. In-App Product Details, Direct Vendor Chat & Kova Payment */}
+          {/* 2. In-App Product Details, Vendor Identity, Direct Chat & Kova Payment */}
           <div className="ref-detail-sheet">
             <div className="ref-detail-sheet__inner">
               <div className="ref-detail-eyebrow">
@@ -267,7 +379,7 @@ export function InAppProductClient({
                 </div>
               )}
 
-              {/* Vendor Identity Strip */}
+              {/* Vendor Identity inside Kova App */}
               <div className="kova-vendor-card kova-vendor-card--static">
                 <div className="kova-vendor-card__avatar">
                   {vendor.avatarUrl ? (
@@ -307,7 +419,7 @@ export function InAppProductClient({
               <div className="kova-inapp-actions">
                 <button
                   type="button"
-                  onClick={() => setChatOpen(true)}
+                  onClick={handleOpenChat}
                   className="kova-chat-vendor-btn"
                 >
                   <MessageCircle size={18} aria-hidden="true" />
@@ -317,7 +429,7 @@ export function InAppProductClient({
                 {effectiveAvailable ? (
                   <button
                     type="button"
-                    onClick={() => setPaymentOpen(true)}
+                    onClick={handleOpenPayment}
                     className="ref-make-payment-btn ref-make-payment-btn--hero"
                   >
                     <ShoppingBag size={17} aria-hidden="true" />
@@ -347,20 +459,12 @@ export function InAppProductClient({
                 <button
                   type="button"
                   className="kova-secondary-action"
-                  onClick={handleQuickCapture}
+                  onClick={handleCaptureDetails}
                   disabled={capturingQuick}
                 >
-                  {capturedQuick ? (
-                    <Check size={15} aria-hidden="true" />
-                  ) : (
-                    <Camera size={15} aria-hidden="true" />
-                  )}
+                  <Camera size={15} aria-hidden="true" />
                   <span>
-                    {capturingQuick
-                      ? "Capturing..."
-                      : capturedQuick
-                      ? "Snapshot Saved"
-                      : "Capture Details"}
+                    {capturingQuick ? "Capturing..." : "Capture Product Details"}
                   </span>
                 </button>
               </div>
@@ -393,11 +497,15 @@ export function InAppProductClient({
         product={product}
         vendor={vendor}
         maxQuantity={effectiveRemaining}
-        initialCustomer={{
-          name: user.name,
-          email: user.email,
-          phone: user.phone,
-        }}
+        initialCustomer={
+          user
+            ? {
+                name: user.name,
+                email: user.email,
+                phone: user.phone,
+              }
+            : undefined
+        }
       />
 
       <ShareProductModal
@@ -405,7 +513,183 @@ export function InAppProductClient({
         onClose={() => setShareOpen(false)}
         product={product}
         vendor={vendor}
+        onCaptured={(saved) => {
+          setShareOpen(false);
+          setSavedCapture(saved);
+        }}
       />
+
+      <CaptureFeedback
+        capture={savedCapture}
+        onDismiss={() => setSavedCapture(null)}
+      />
+
+      {/* Inline In-App Authentication Modal (Preserves Exact Product Context) */}
+      {authModalOpen && (
+        <div
+          className="kova-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Sign in to Kova"
+          onClick={() => setAuthModalOpen(false)}
+        >
+          <div
+            className="kova-share-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="kova-share-modal__head">
+              <div>
+                <h2 className="kova-share-modal__title">Continue in Kova App</h2>
+                <p className="kova-share-modal__sub">
+                  Sign in to keep viewing {displayTitle} and{" "}
+                  {pendingAction === "chat"
+                    ? "chat with the vendor"
+                    : "complete your payment"}
+                  .
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(false)}
+                className="kova-sheet__close"
+                aria-label="Close sign in dialog"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="app-auth-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={authTab === "register"}
+                className={`app-auth-tab ${
+                  authTab === "register" ? "app-auth-tab--active" : ""
+                }`}
+                onClick={() => {
+                  setAuthTab("register");
+                  setAuthError(null);
+                }}
+              >
+                Create Account
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={authTab === "login"}
+                className={`app-auth-tab ${
+                  authTab === "login" ? "app-auth-tab--active" : ""
+                }`}
+                onClick={() => {
+                  setAuthTab("login");
+                  setAuthError(null);
+                }}
+              >
+                Log In
+              </button>
+            </div>
+
+            {authError && (
+              <div className="kova-sheet-error" role="alert">
+                <AlertCircle size={15} />
+                <span>{authError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleInlineAuth}>
+              {authTab === "register" ? (
+                <>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="inapp-reg-name">
+                      Full Name
+                    </label>
+                    <input
+                      id="inapp-reg-name"
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. Chidinma Okafor"
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="inapp-reg-email">
+                      Email Address
+                    </label>
+                    <input
+                      id="inapp-reg-email"
+                      type="email"
+                      className="form-input"
+                      placeholder="e.g. chidinma@example.com"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="inapp-reg-phone">
+                      Phone Number
+                    </label>
+                    <input
+                      id="inapp-reg-phone"
+                      type="tel"
+                      className="form-input"
+                      placeholder="e.g. 0803 123 4567"
+                      value={authPhone}
+                      onChange={(e) => setAuthPhone(e.target.value)}
+                      required
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="form-group">
+                  <label className="form-label" htmlFor="inapp-login-id">
+                    Email Address or Phone Number
+                  </label>
+                  <input
+                    id="inapp-login-id"
+                    type="text"
+                    className="form-input"
+                    placeholder="e.g. chidinma@example.com"
+                    value={authIdentifier}
+                    onChange={(e) => setAuthIdentifier(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="inapp-auth-pass">
+                  Password
+                </label>
+                <input
+                  id="inapp-auth-pass"
+                  type="password"
+                  className="form-input"
+                  placeholder="Minimum 6 characters"
+                  minLength={6}
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="ref-make-payment-btn"
+                disabled={authLoading}
+              >
+                {authLoading
+                  ? "Signing in..."
+                  : authTab === "register"
+                  ? "Create Account & Continue"
+                  : "Log In & Continue"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }
