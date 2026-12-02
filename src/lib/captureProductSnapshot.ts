@@ -1,10 +1,40 @@
 import type { Product, Vendor } from "./types";
 import { formatBusinessName, formatListingTitle, formatNaira } from "./format";
 
+export const WHATSAPP_SHARE_MESSAGE = "I'm interested in this.";
+
 export interface CaptureSnapshotResult {
   ok: boolean;
   dataUrl?: string;
   fileName?: string;
+  capturedMediaSrc?: string;
+}
+
+function captureActiveVideoFrame(): string | null {
+  if (typeof document === "undefined") return null;
+  const video = document.querySelector<HTMLVideoElement>(
+    "video.kova-video-element"
+  );
+  if (
+    !video ||
+    video.readyState < 2 ||
+    video.videoWidth <= 0 ||
+    video.videoHeight <= 0
+  ) {
+    return null;
+  }
+
+  try {
+    const frameCanvas = document.createElement("canvas");
+    frameCanvas.width = video.videoWidth;
+    frameCanvas.height = video.videoHeight;
+    const frameCtx = frameCanvas.getContext("2d");
+    if (!frameCtx) return null;
+    frameCtx.drawImage(video, 0, 0, frameCanvas.width, frameCanvas.height);
+    return frameCanvas.toDataURL("image/png");
+  } catch {
+    return null;
+  }
 }
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
@@ -139,7 +169,10 @@ export async function captureProductSnapshot(params: {
   ctx.fill();
   ctx.clip();
 
-  const img = await loadImage(product.images[0] || "/listings/flat-exterior.jpg");
+  const videoFrameSrc = product.isVideo ? captureActiveVideoFrame() : null;
+  const mediaSrc =
+    videoFrameSrc || product.images[0] || "/listings/flat-exterior.jpg";
+  const img = await loadImage(mediaSrc);
   if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
     const scale = Math.min(imgW / img.naturalWidth, imgH / img.naturalHeight);
     const drawW = img.naturalWidth * scale;
@@ -220,57 +253,47 @@ export async function captureProductSnapshot(params: {
     .slice(0, 40);
   const fileName = `kova-${safeSlug || "product"}.png`;
 
-  return { ok: true, dataUrl, fileName };
+  return {
+    ok: true,
+    dataUrl,
+    fileName,
+    capturedMediaSrc: videoFrameSrc ?? undefined,
+  };
+}
+
+export function buildWhatsAppShareUrl(): string {
+  return `https://wa.me/?text=${encodeURIComponent(WHATSAPP_SHARE_MESSAGE)}`;
 }
 
 export async function shareCapturedProductOnWhatsApp(params: {
   dataUrl: string;
   fileName: string;
-  title: string;
-  priceLabel: string;
-  description: string;
-  vendorHandle: string;
-  productUrl: string;
 }): Promise<void> {
-  const {
-    dataUrl,
-    fileName,
-    title,
-    priceLabel,
-    description,
-    vendorHandle,
-    productUrl,
-  } = params;
+  const { dataUrl, fileName } = params;
+  const message = WHATSAPP_SHARE_MESSAGE;
 
-  const shortDesc =
-    description.length > 160
-      ? `${description.slice(0, 157).trim()}...`
-      : description;
+  let blob: Blob | null = null;
+  try {
+    const response = await fetch(dataUrl);
+    blob = await response.blob();
+  } catch {
+    blob = null;
+  }
 
-  const shareText = [
-    `${title} — ${priceLabel}`,
-    shortDesc,
-    `From ${vendorHandle}`,
-    productUrl,
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  // On mobile devices supporting Web Share Level 2 file sharing, attach the captured PNG card directly
+  // On mobile devices supporting Web Share Level 2 file sharing, attach ONLY the
+  // captured product/video image and the exact message "I'm interested in this."
   if (
+    blob &&
     typeof navigator !== "undefined" &&
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) &&
     typeof navigator.share === "function" &&
     typeof navigator.canShare === "function"
   ) {
     try {
-      const response = await fetch(dataUrl);
-      const blob = await response.blob();
       const file = new File([blob], fileName, { type: "image/png" });
       if (navigator.canShare({ files: [file] })) {
         await navigator.share({
-          title,
-          text: shareText,
+          text: message,
           files: [file],
         });
         return;
@@ -283,7 +306,24 @@ export async function shareCapturedProductOnWhatsApp(params: {
     }
   }
 
-  // Open WhatsApp directly with the product information ready to choose a contact/vendor
-  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
-  window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+  // On desktop/fallback browsers where wa.me cannot attach local image files via URL,
+  // copy the captured PNG image to the clipboard (when supported) and open WhatsApp
+  // with strictly "I'm interested in this." ready for the user to choose a contact.
+  if (
+    blob &&
+    typeof navigator !== "undefined" &&
+    navigator.clipboard &&
+    typeof navigator.clipboard.write === "function" &&
+    typeof ClipboardItem !== "undefined"
+  ) {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": blob }),
+      ]);
+    } catch {
+      // Clipboard image write is best-effort only
+    }
+  }
+
+  window.open(buildWhatsAppShareUrl(), "_blank", "noopener,noreferrer");
 }

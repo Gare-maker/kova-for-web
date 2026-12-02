@@ -172,6 +172,7 @@ export function ProductDetailClient({
         setSavedCapture({
           dataUrl: result.dataUrl,
           fileName: result.fileName,
+          capturedMediaSrc: result.capturedMediaSrc,
           product,
           vendor,
           displayCategory,
@@ -329,7 +330,7 @@ export function ProductDetailClient({
                 >
                   <Camera size={15} aria-hidden="true" />
                   <span>
-                    {capturingQuick ? "Saving..." : "Capture Details"}
+                    {capturingQuick ? "Capturing..." : "Capture Details"}
                   </span>
                 </button>
               </div>

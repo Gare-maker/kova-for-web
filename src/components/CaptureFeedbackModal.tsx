@@ -8,11 +8,15 @@ import {
   formatListingTitle,
   formatNaira,
 } from "@/lib/format";
-import { shareCapturedProductOnWhatsApp } from "@/lib/captureProductSnapshot";
+import {
+  shareCapturedProductOnWhatsApp,
+  WHATSAPP_SHARE_MESSAGE,
+} from "@/lib/captureProductSnapshot";
 
 export interface SavedCaptureState {
   dataUrl: string;
   fileName: string;
+  capturedMediaSrc?: string;
   product: Product;
   vendor: Vendor;
   displayCategory: string;
@@ -29,15 +33,16 @@ export function CaptureFeedback({ capture, onDismiss }: CaptureFeedbackProps) {
 
   if (!capture) return null;
 
-  const { product, vendor, displayCategory, productUrl, dataUrl, fileName } =
-    capture;
+  const {
+    product,
+    vendor,
+    displayCategory,
+    dataUrl,
+    fileName,
+    capturedMediaSrc,
+  } = capture;
   const displayTitle = formatListingTitle(product);
   const vendorHandle = formatBusinessName(vendor.fullName);
-  const priceLabel = `${formatNaira(product.price)}${
-    product.pricePeriod
-      ? ` / ${product.pricePeriod.replace(/^Per\s+/i, "")}`
-      : ""
-  }`;
   const isProperty =
     product.category.toLowerCase().includes("propert") ||
     product.category.toLowerCase().includes("apartment");
@@ -48,11 +53,6 @@ export function CaptureFeedback({ capture, onDismiss }: CaptureFeedbackProps) {
       await shareCapturedProductOnWhatsApp({
         dataUrl,
         fileName,
-        title: displayTitle,
-        priceLabel,
-        description: product.description,
-        vendorHandle,
-        productUrl,
       });
     } finally {
       setSharing(false);
@@ -87,7 +87,11 @@ export function CaptureFeedback({ capture, onDismiss }: CaptureFeedbackProps) {
         <div className="kova-captured-card">
           <div className="kova-captured-card__media">
             <img
-              src={product.images[0] || "/listings/flat-exterior.jpg"}
+              src={
+                capturedMediaSrc ||
+                product.images[0] ||
+                "/listings/flat-exterior.jpg"
+              }
               alt={displayTitle}
             />
           </div>
@@ -163,6 +167,7 @@ export function CaptureFeedback({ capture, onDismiss }: CaptureFeedbackProps) {
             className="ref-make-payment-btn ref-make-payment-btn--compact"
             onClick={handleShareWhatsApp}
             disabled={sharing}
+            data-whatsapp-message={WHATSAPP_SHARE_MESSAGE}
           >
             <MessageCircle size={16} aria-hidden="true" />
             <span>{sharing ? "Opening WhatsApp..." : "Share on WhatsApp"}</span>

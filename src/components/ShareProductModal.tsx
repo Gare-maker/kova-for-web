@@ -13,7 +13,11 @@ import {
 import type { Product, Vendor } from "@/lib/types";
 import { formatBusinessName, formatListingTitle, formatNaira } from "@/lib/format";
 import { buildProductCanonicalUrl } from "@/lib/deepLink";
-import { captureProductSnapshot } from "@/lib/captureProductSnapshot";
+import {
+  captureProductSnapshot,
+  shareCapturedProductOnWhatsApp,
+  WHATSAPP_SHARE_MESSAGE,
+} from "@/lib/captureProductSnapshot";
 import { getListingDisplayCategory, isAgentProfile } from "@/lib/categories";
 import type { SavedCaptureState } from "./CaptureFeedbackModal";
 
@@ -37,6 +41,7 @@ export function ShareProductModal({
   );
   const [copiedType, setCopiedType] = useState<"link" | "details" | null>(null);
   const [capturing, setCapturing] = useState(false);
+  const [sharingWhatsApp, setSharingWhatsApp] = useState(false);
   const [capturedDone, setCapturedDone] = useState(false);
 
   const displayTitle = formatListingTitle(product);
@@ -93,6 +98,7 @@ export function ShareProductModal({
         onCaptured?.({
           dataUrl: result.dataUrl,
           fileName: result.fileName,
+          capturedMediaSrc: result.capturedMediaSrc,
           product,
           vendor,
           displayCategory: getListingDisplayCategory(
@@ -105,6 +111,25 @@ export function ShareProductModal({
       }
     } finally {
       setCapturing(false);
+    }
+  };
+
+  const handleShareWhatsApp = async () => {
+    setSharingWhatsApp(true);
+    try {
+      const result = await captureProductSnapshot({
+        product,
+        vendor,
+        productUrl,
+      });
+      if (result.ok && result.dataUrl && result.fileName) {
+        await shareCapturedProductOnWhatsApp({
+          dataUrl: result.dataUrl,
+          fileName: result.fileName,
+        });
+      }
+    } finally {
+      setSharingWhatsApp(false);
     }
   };
 
@@ -123,10 +148,6 @@ export function ShareProductModal({
     }
     await copyText(productUrl, "link");
   };
-
-  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(
-    vendorShareSummary
-  )}`;
 
   return (
     <div
@@ -216,7 +237,7 @@ export function ShareProductModal({
               {capturing
                 ? "Capturing..."
                 : capturedDone
-                ? "Details Saved to Gallery"
+                ? "Details Captured"
                 : "Capture Details"}
             </span>
           </button>
@@ -235,15 +256,18 @@ export function ShareProductModal({
           </button>
 
           <div className="kova-share-actions__row">
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={handleShareWhatsApp}
+              disabled={sharingWhatsApp}
               className="kova-share-action-btn"
+              data-whatsapp-message={WHATSAPP_SHARE_MESSAGE}
             >
               <MessageSquare size={15} />
-              <span>Share via WhatsApp</span>
-            </a>
+              <span>
+                {sharingWhatsApp ? "Opening WhatsApp..." : "Share via WhatsApp"}
+              </span>
+            </button>
 
             <button
               type="button"
