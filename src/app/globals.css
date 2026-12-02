@@ -1153,6 +1153,14 @@ select {
   font-size: 0.96rem;
   border-radius: 15px;
 }
+.ref-make-payment-btn--compact {
+  margin-top: 0;
+  height: 46px;
+  padding-inline: 1rem;
+  font-size: clamp(0.84rem, 3.4vw, 0.92rem);
+  border-radius: 13px;
+  white-space: nowrap;
+}
 .ref-make-payment-btn:hover:not(:disabled) {
   background: var(--brand-dark);
   transform: translateY(-1px);
@@ -1338,24 +1346,24 @@ select {
   background: linear-gradient(180deg, #f8fdf9 0%, #eef9f2 100%);
   color: var(--ink);
   border-top: 1px solid rgba(16, 185, 86, 0.16);
-  padding: 1.4rem 0;
+  padding: 1.35rem 0;
 }
-.footer-simple-row {
+.footer-split-row {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 0.75rem;
 }
-.footer-brand-line {
+.footer-vendor-name {
   margin: 0;
-  font-size: clamp(0.9rem, 2.5vw, 0.98rem);
-  font-weight: 500;
-  color: var(--ink-soft);
-  letter-spacing: -0.012em;
-  line-height: 1.3;
-}
-.footer-brand-line strong {
+  font-size: clamp(0.92rem, 2.6vw, 1.02rem);
   font-weight: 700;
   color: var(--ink-strong);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .footer-top-row {
   display: flex;
@@ -3242,6 +3250,12 @@ select {
   line-height: 1.4;
 }
 
+.category-inline-search {
+  margin-top: 1rem;
+  max-width: 480px;
+  height: 42px;
+}
+
 /* =========================================================
    AUTO-ADAPTIVE MEDIA VIEWING STAGE (PORTRAIT & LANDSCAPE)
    (PRESERVES EXISTING TWO-COLUMN LAYOUT & SIDEBAR PANEL)
@@ -3897,48 +3911,106 @@ select {
    CLEAN APP DOWNLOAD HANDOFF CARD (/app/continue)
    ========================================================= */
 .app-download-shell {
-  max-width: 620px;
+  max-width: 500px;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
+}
+
+.app-handoff-product-card--compact {
+  padding: 0.78rem 0.9rem;
+  border-radius: 15px;
+}
+
+.app-handoff-product-card--compact .app-handoff-product-card__img {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
 }
 
 .app-download-card {
   text-align: center;
-  padding: clamp(1.6rem, 3.8vw, 2.25rem) clamp(1.25rem, 3.2vw, 2rem);
+  padding: clamp(1.35rem, 3.2vw, 1.8rem) clamp(1.1rem, 3vw, 1.65rem);
 }
 
-.app-download-card__brand {
+.app-download-card--compact {
   display: flex;
-  justify-content: center;
-  margin-bottom: 1rem;
+  flex-direction: column;
+  align-items: stretch;
 }
 
 .app-download-card__title {
   margin: 0;
-  font-size: clamp(1.32rem, 2.8vw, 1.62rem);
+  font-size: clamp(1.12rem, 4.4vw, 1.42rem);
   font-weight: 700;
   letter-spacing: -0.024em;
   color: var(--ink-strong);
   line-height: 1.24;
 }
 
+.app-download-card__title--compact {
+  white-space: nowrap;
+}
+
 .app-download-card__desc {
-  margin: 0.55rem auto 1.45rem;
-  font-size: 0.9rem;
+  margin: 0.42rem auto 1.15rem;
+  font-size: 0.85rem;
   color: var(--ink-soft);
-  line-height: 1.56;
-  max-width: 44ch;
+  line-height: 1.5;
+  max-width: 40ch;
+}
+
+.app-download-card__desc--compact {
+  margin-bottom: 1rem;
+}
+
+.app-open-status {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 11px;
+  background: #f8f9fa;
+  border: 1px solid var(--line-strong);
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  line-height: 1.42;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  text-align: left;
+}
+
+.app-open-status svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ink-strong);
+}
+
+.app-download-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0.95rem 0 0.85rem;
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.app-download-divider::before,
+.app-download-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
 }
 
 .app-store-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.78rem;
+  gap: 0.65rem;
 }
 
-@media (max-width: 540px) {
+@media (max-width: 440px) {
   .app-store-grid {
     grid-template-columns: 1fr;
   }
@@ -3948,10 +4020,10 @@ select {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.72rem;
-  min-height: 58px;
-  padding: 0.72rem 1rem;
-  border-radius: 14px;
+  gap: 0.6rem;
+  min-height: 50px;
+  padding: 0.58rem 0.85rem;
+  border-radius: 12px;
   background: #111827;
   color: #ffffff;
   text-align: left;
@@ -3973,44 +4045,19 @@ select {
 .app-store-tile__copy {
   display: flex;
   flex-direction: column;
-  line-height: 1.18;
+  line-height: 1.15;
 }
 
 .app-store-tile__copy small {
-  font-size: 0.66rem;
+  font-size: 0.63rem;
   font-weight: 500;
   opacity: 0.82;
 }
 
 .app-store-tile__copy strong {
-  font-size: 0.94rem;
+  font-size: 0.86rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-}
-
-.app-download-card__open-wrap {
-  margin-top: 1.05rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.72rem;
-}
-
-.app-download-card__web-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--ink-soft);
-  padding: 0.3rem 0.55rem;
-  border-radius: 8px;
-  transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.app-download-card__web-link:hover {
-  color: var(--ink-strong);
-  background: #f3f4f6;
 }
 
 /* =========================================================

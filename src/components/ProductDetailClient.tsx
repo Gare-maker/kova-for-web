@@ -29,9 +29,8 @@ import {
 } from "@/lib/categories";
 import {
   buildAppContinueUrl,
-  buildNativeDeepLink,
   buildProductCanonicalUrl,
-  savePendingDeepLinkClient,
+  persistDeferredDeepLink,
 } from "@/lib/deepLink";
 import { captureProductSnapshot } from "@/lib/captureProductSnapshot";
 import { AdaptiveMediaShowcase } from "./AdaptiveMediaShowcase";
@@ -83,7 +82,6 @@ export function ProductDetailClient({
   const [savedCapture, setSavedCapture] = useState<SavedCaptureState | null>(
     null
   );
-  const [continuingToApp, setContinuingToApp] = useState(false);
 
   const displayName = formatBusinessName(vendor.fullName);
   const displayTitle = formatListingTitle(product);
@@ -151,47 +149,13 @@ export function ProductDetailClient({
     product.category.toLowerCase().includes("propert") ||
     product.category.toLowerCase().includes("apartment");
 
-  const handleDownloadAppToContinue = async () => {
-    setContinuingToApp(true);
-    const productUrl = buildProductCanonicalUrl(product.id);
-    const payload = {
+  const handleContinueToKova = () => {
+    persistDeferredDeepLink({
       productId: product.id,
       vendorUsername: vendor.username,
-      productUrl,
+      productUrl: buildProductCanonicalUrl(product.id),
       createdAt: new Date().toISOString(),
-    };
-
-    // Persist deferred deep-link context on client & server cookie so the exact
-    // product ID survives download, installation, and opening Kova.
-    savePendingDeepLinkClient(payload);
-    try {
-      await fetch("/api/deeplink/pending", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-    } catch {
-      // Client localStorage + cookie already preserve the deferred deep link
-    }
-
-    // Attempt non-blocking native deep link on mobile devices before navigating
-    if (
-      typeof navigator !== "undefined" &&
-      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-    ) {
-      try {
-        const iframe = document.createElement("iframe");
-        iframe.style.display = "none";
-        iframe.src = buildNativeDeepLink(product.id, vendor.username);
-        document.body.appendChild(iframe);
-        setTimeout(() => {
-          iframe.remove();
-        }, 650);
-      } catch {
-        // Fallback immediately to clean app download handoff
-      }
-    }
-
+    });
     router.push(appContinueHref);
   };
 
@@ -236,10 +200,9 @@ export function ProductDetailClient({
             displayTitle={displayTitle}
           />
 
-          {/* 2. Product-Focused Details Sheet (No Duplicate Vendor Profile Section) */}
+          {/* 2. Clean Product Details Sheet (No Vendor Profile Card, No Internal Product ID) */}
           <div className="ref-detail-sheet">
             <div className="ref-detail-sheet__inner">
-              {/* Category & Availability Eyebrow */}
               <div className="ref-detail-eyebrow">
                 <span className="ref-detail-cat-pill">{displayCategory}</span>
                 {!isProperty && effectiveAvailable && (
@@ -322,8 +285,10 @@ export function ProductDetailClient({
                     <div className="ref-fee-val">{product.condition}</div>
                   </div>
                   <div className="kova-info-tile">
-                    <div className="ref-fee-label">Product ID</div>
-                    <div className="ref-fee-val">{product.id}</div>
+                    <div className="ref-fee-label">Availability</div>
+                    <div className="ref-fee-val">
+                      {effectiveAvailable ? "In Stock" : "Unavailable"}
+                    </div>
                   </div>
                 </div>
               )}
@@ -342,7 +307,7 @@ export function ProductDetailClient({
                 </div>
               )}
 
-              {/* Share & Capture Product Details Row */}
+              {/* Share & Capture Details Row */}
               <div className="kova-share-bar">
                 <button
                   type="button"
@@ -350,7 +315,7 @@ export function ProductDetailClient({
                   onClick={() => setShareOpen(true)}
                 >
                   <Share2 size={15} aria-hidden="true" />
-                  <span>Share Product</span>
+                  <span>Share</span>
                 </button>
                 <button
                   type="button"
@@ -360,31 +325,26 @@ export function ProductDetailClient({
                 >
                   <Camera size={15} aria-hidden="true" />
                   <span>
-                    {capturingQuick ? "Capturing..." : "Capture Product Details"}
+                    {capturingQuick ? "Saving..." : "Capture Details"}
                   </span>
                 </button>
               </div>
 
-              {/* Primary Solid-Green CTA: Download Kova App to Continue Your Purchase */}
+              {/* Compact Single-Line Solid-Green CTA */}
               <div className="ref-detail-cta-wrap">
                 {effectiveAvailable ? (
                   <button
                     type="button"
-                    onClick={handleDownloadAppToContinue}
-                    disabled={continuingToApp}
-                    className="ref-make-payment-btn ref-make-payment-btn--hero"
+                    onClick={handleContinueToKova}
+                    className="ref-make-payment-btn ref-make-payment-btn--compact"
                   >
-                    <Smartphone size={18} aria-hidden="true" />
-                    <span>
-                      {continuingToApp
-                        ? "Opening Kova..."
-                        : "Download Kova App to Continue Your Purchase"}
-                    </span>
+                    <Smartphone size={17} aria-hidden="true" />
+                    <span>Get Kova to Chat &amp; Pay</span>
                   </button>
                 ) : (
                   <button
                     type="button"
-                    className="ref-make-payment-btn ref-make-payment-btn--hero"
+                    className="ref-make-payment-btn ref-make-payment-btn--compact"
                     disabled
                   >
                     Currently Unavailable
@@ -394,8 +354,7 @@ export function ProductDetailClient({
                 <p className="ref-detail-trust-note">
                   <ShieldCheck size={13} aria-hidden="true" />
                   <span>
-                    Install the Kova app to chat with the vendor and complete
-                    your payment.
+                    Chat with the vendor and complete your payment inside Kova.
                   </span>
                 </p>
               </div>

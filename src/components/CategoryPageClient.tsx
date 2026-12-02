@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Search, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Search, ShoppingBag, X } from "lucide-react";
 import type { Vendor } from "@/lib/types";
 import type { StorefrontProduct } from "./StorefrontClient";
 import { formatBusinessName } from "@/lib/format";
+import { filterShowroomProducts } from "@/lib/searchProducts";
 import { ListingCard } from "./ListingCard";
 import { KovaFooter } from "./KovaFooter";
 
@@ -26,6 +27,7 @@ export function CategoryPageClient({
   storeParam,
 }: CategoryPageClientProps) {
   const router = useRouter();
+  const [query, setQuery] = useState("");
   const displayName = formatBusinessName(vendor.fullName);
 
   const isDefaultStore =
@@ -42,9 +44,16 @@ export function CategoryPageClient({
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    setQuery("");
     router.prefetch(homeHref);
     router.prefetch(searchHref);
   }, [router, homeHref, searchHref, categorySlug]);
+
+  const trimmedQuery = query.trim();
+  const visibleProducts = useMemo(() => {
+    if (!trimmedQuery) return products;
+    return filterShowroomProducts(products, trimmedQuery);
+  }, [products, trimmedQuery]);
 
   const itemQuery = `?from=category&category=${encodeURIComponent(
     categorySlug
@@ -86,9 +95,44 @@ export function CategoryPageClient({
           <header className="category-page__header">
             <h1 className="category-page__title">{categoryName}</h1>
             <p className="category-page__subtitle">
-              {products.length} {products.length === 1 ? "listing" : "listings"}{" "}
-              in {displayName}
+              {visibleProducts.length}{" "}
+              {visibleProducts.length === 1 ? "listing" : "listings"} in{" "}
+              {categoryName}
             </p>
+
+            {/* Inline Category-Scoped Search */}
+            {products.length > 0 && (
+              <form
+                role="search"
+                onSubmit={(e) => e.preventDefault()}
+                className="search-page__form category-inline-search"
+              >
+                <Search
+                  size={16}
+                  className="search-page__input-icon"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={`Search in ${categoryName}...`}
+                  aria-label={`Search in ${categoryName}`}
+                  autoComplete="off"
+                  className="search-page__input"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    className="search-page__clear"
+                    aria-label="Clear search"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </form>
+            )}
           </header>
 
           {products.length === 0 ? (
@@ -105,9 +149,27 @@ export function CategoryPageClient({
                 </Link>
               </div>
             </div>
+          ) : visibleProducts.length === 0 ? (
+            <div className="empty-state">
+              <Search size={24} style={{ marginInline: "auto" }} />
+              <h3>
+                No products found for &ldquo;{trimmedQuery}&rdquo; in{" "}
+                {categoryName}
+              </h3>
+              <p>Try a different keyword within {categoryName}.</p>
+              <div style={{ marginTop: "0.85rem" }}>
+                <button
+                  type="button"
+                  className="btn btn--outline btn--sm"
+                  onClick={() => setQuery("")}
+                >
+                  Clear Search
+                </button>
+              </div>
+            </div>
           ) : (
             <div className="ref-listing-grid">
-              {products.map((product) => (
+              {visibleProducts.map((product) => (
                 <ListingCard
                   key={product.id}
                   product={product}

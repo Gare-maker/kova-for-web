@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { getProductWithVendor, getUserById } from "@/lib/db";
+import { getProductWithVendor } from "@/lib/db";
 import {
-  APP_SESSION_COOKIE,
   PENDING_DEEPLINK_COOKIE,
-  buildInAppProductUrl,
   parsePendingCookieValue,
 } from "@/lib/deepLink";
 import { AppContinueClient } from "@/components/AppContinueClient";
@@ -13,9 +10,9 @@ import { AppContinueClient } from "@/components/AppContinueClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Download Kova App to Continue Your Purchase",
+  title: "Get Kova to Chat & Pay",
   description:
-    "Install the Kova app to chat with the vendor and complete your payment. Opens directly to your selected product.",
+    "Download Kova on Google Play or the Apple App Store, or open the Kova app directly to this product to chat with the vendor and make payment.",
 };
 
 export default async function AppContinuePage({
@@ -33,13 +30,6 @@ export default async function AppContinuePage({
     (sp.productId ?? "").trim() || pendingCookie?.productId || "";
 
   const found = targetProductId ? getProductWithVendor(targetProductId) : null;
-
-  // If the visitor is already signed in inside Kova, open the exact product immediately
-  const sessionUserId = cookieStore.get(APP_SESSION_COOKIE)?.value;
-  const existingUser = sessionUserId ? getUserById(sessionUserId) : null;
-  if (existingUser && found) {
-    redirect(buildInAppProductUrl(found.product.id));
-  }
 
   return (
     <AppContinueClient

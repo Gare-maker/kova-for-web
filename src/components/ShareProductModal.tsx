@@ -59,7 +59,6 @@ export function ShareProductModal({
     `Hello ${vendorHandle}, I'm interested in this listing on Kova:`,
     `• Item: ${displayTitle}`,
     `• Price: ${priceLabel}`,
-    `• Product ID: ${product.id}`,
     `• Link: ${productUrl}`,
   ].join("\n");
 
@@ -107,7 +106,7 @@ export function ShareProductModal({
       try {
         await navigator.share({
           title: `${displayTitle} · ${vendorHandle}`,
-          text: `${displayTitle} (${priceLabel}) from ${vendorHandle} [ID: ${product.id}]`,
+          text: `${displayTitle} (${priceLabel}) from ${vendorHandle}`,
           url: productUrl,
         });
         return;
@@ -162,7 +161,7 @@ export function ShareProductModal({
             <div className="kova-share-preview__name">{displayTitle}</div>
             <div className="kova-share-preview__price">{priceLabel}</div>
             <div className="kova-share-preview__meta">
-              {vendorHandle} · ID: {product.id}
+              {vendorHandle} · {product.location}
             </div>
           </div>
         </div>
@@ -210,8 +209,8 @@ export function ShareProductModal({
               {capturing
                 ? "Capturing..."
                 : capturedDone
-                ? "Saved to Your Gallery"
-                : "Capture Product Details"}
+                ? "Details Saved to Gallery"
+                : "Capture Details"}
             </span>
           </button>
 

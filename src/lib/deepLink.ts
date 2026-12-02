@@ -6,13 +6,22 @@ export const KOVA_IOS_APP_STORE_URL =
 
 export const PENDING_DEEPLINK_STORAGE_KEY = "kova_pending_deeplink_v1";
 export const PENDING_DEEPLINK_COOKIE = "kova_pending_product";
-export const APP_SESSION_COOKIE = "kova_app_session";
+
+export type ClientPlatform = "android" | "ios" | "desktop";
 
 export interface PendingDeepLink {
   productId: string;
   vendorUsername?: string;
   productUrl: string;
   createdAt: string;
+}
+
+export function detectClientPlatform(): ClientPlatform {
+  if (typeof navigator === "undefined") return "desktop";
+  const ua = navigator.userAgent || "";
+  if (/Android/i.test(ua)) return "android";
+  if (/iPhone|iPad|iPod/i.test(ua)) return "ios";
+  return "desktop";
 }
 
 export function buildProductPath(productId: string): string {
@@ -48,12 +57,16 @@ export function buildNativeDeepLink(
 
 export function buildPlayStoreDeferredUrl(
   productId: string,
-  vendorUsername?: string
+  vendorUsername?: string,
+  origin?: string
 ): string {
   const referrerParams = new URLSearchParams();
   referrerParams.set("productId", productId);
   if (vendorUsername) referrerParams.set("vendor", vendorUsername);
   referrerParams.set("returnPath", buildProductPath(productId));
+  if (origin) {
+    referrerParams.set("productUrl", buildProductCanonicalUrl(productId, origin));
+  }
 
   const url = new URL(KOVA_PLAY_STORE_URL);
   url.searchParams.set("referrer", referrerParams.toString());
@@ -66,21 +79,28 @@ export function buildAppStoreDeferredUrl(
 ): string {
   const url = new URL(KOVA_IOS_APP_STORE_URL);
   url.searchParams.set("ct", `product_${productId}`);
+  url.searchParams.set("mt", "8");
   if (vendorUsername) {
     url.searchParams.set("vendor", vendorUsername);
   }
   return url.toString();
 }
 
+/**
+ * Official Chrome Android Intent URI:
+ * - If Kova is installed -> opens Kova directly to kova://product/<productId>
+ * - If Kova is NOT installed -> falls back automatically to Google Play with deferred referrer
+ */
 export function buildAndroidIntentUrl(
   productId: string,
-  vendorUsername?: string
+  vendorUsername?: string,
+  origin?: string
 ): string {
   const params = new URLSearchParams();
   params.set("source", "showroom");
   if (vendorUsername) params.set("vendor", vendorUsername);
   const fallback = encodeURIComponent(
-    buildPlayStoreDeferredUrl(productId, vendorUsername)
+    buildPlayStoreDeferredUrl(productId, vendorUsername, origin)
   );
   return `intent://product/${encodeURIComponent(
     productId
@@ -95,10 +115,6 @@ export function buildAppContinueUrl(
   params.set("productId", productId);
   if (vendorUsername) params.set("vendor", vendorUsername);
   return `/app/continue?${params.toString()}`;
-}
-
-export function buildInAppProductUrl(productId: string): string {
-  return `/app/product/${encodeURIComponent(productId)}`;
 }
 
 export function savePendingDeepLinkClient(payload: PendingDeepLink): void {
@@ -116,6 +132,37 @@ export function savePendingDeepLinkClient(payload: PendingDeepLink): void {
   }
 }
 
+/**
+ * Non-blocking persistence for mobile store/app redirects so navigation is never
+ * delayed or blocked by popup blockers while preserving deferred deep-link context.
+ */
+export function persistDeferredDeepLink(payload: PendingDeepLink): void {
+  savePendingDeepLinkClient(payload);
+  if (typeof window === "undefined") return;
+
+  const serialized = JSON.stringify(payload);
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+      const blob = new Blob([serialized], { type: "application/json" });
+      navigator.sendBeacon("/api/deeplink/pending", blob);
+      return;
+    }
+  } catch {
+    // fallback below
+  }
+
+  try {
+    void fetch("/api/deeplink/pending", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: serialized,
+      keepalive: true,
+    });
+  } catch {
+    // client cookie & localStorage already hold payload
+  }
+}
+
 export function readPendingDeepLinkClient(): PendingDeepLink | null {
   if (typeof window === "undefined") return null;
   try {
@@ -130,16 +177,6 @@ export function readPendingDeepLinkClient(): PendingDeepLink | null {
     // ignore
   }
   return null;
-}
-
-export function clearPendingDeepLinkClient(): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.removeItem(PENDING_DEEPLINK_STORAGE_KEY);
-    document.cookie = `${PENDING_DEEPLINK_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
-  } catch {
-    // ignore
-  }
 }
 
 export function parsePendingCookieValue(

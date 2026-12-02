@@ -8,28 +8,37 @@ interface KovaFooterProps {
   > | null;
 }
 
-function getFooterStoreName(
+function getVendorFooterDisplayName(
   vendor?: Pick<Vendor, "username" | "fullName"> | null
 ): string {
-  const raw = (vendor?.fullName || vendor?.username || "Nova Mart")
+  const raw = (vendor?.fullName || vendor?.username || "Novi Mart")
     .trim()
     .replace(/^@+/, "");
   if (!raw || raw.toLowerCase() === "novimart") {
-    return "Nova Mart";
+    return "Novi Mart";
   }
   return raw;
 }
 
 export function KovaFooter({ vendor }: KovaFooterProps = {}) {
-  const storeName = getFooterStoreName(vendor);
+  const vendorName = getVendorFooterDisplayName(vendor);
 
   return (
     <footer className="site-footer">
       <div className="container">
-        <div className="footer-simple-row">
-          <p className="footer-brand-line">
-            <strong>{storeName}</strong> by Kova
-          </p>
+        <div className="footer-split-row">
+          <span className="footer-vendor-name">{vendorName}</span>
+
+          <div className="footer-powered" aria-label="Powered by Kova">
+            <img
+              src="/brand/kova-logo-main.svg"
+              alt="Kova"
+              width={44}
+              height={11}
+              loading="lazy"
+            />
+            <span>Powered by Kova</span>
+          </div>
         </div>
       </div>
     </footer>

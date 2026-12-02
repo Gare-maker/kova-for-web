@@ -33,7 +33,7 @@ export function CaptureFeedback({ capture, onDismiss }: CaptureFeedbackProps) {
               <CheckCircle2 size={18} />
             </span>
             <span className="kova-capture-toast__msg">
-              Product details saved to your gallery.
+              Details saved to your gallery.
             </span>
           </div>
 
@@ -72,9 +72,9 @@ export function CaptureFeedback({ capture, onDismiss }: CaptureFeedbackProps) {
           >
             <div className="kova-share-modal__head">
               <div>
-                <h2 className="kova-share-modal__title">Saved Product Image</h2>
+                <h2 className="kova-share-modal__title">Saved Product Card</h2>
                 <p className="kova-share-modal__sub">
-                  Product details saved to your gallery.
+                  Details saved to your gallery.
                 </p>
               </div>
               <button
