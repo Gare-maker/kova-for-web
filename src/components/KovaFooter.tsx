@@ -30,6 +30,7 @@ export function KovaFooter({ vendor }: KovaFooterProps = {}) {
           <span className="footer-vendor-name">{vendorName}</span>
 
           <div className="footer-powered" aria-label="Powered by Kova">
+            <span>Powered by</span>
             <img
               src="/brand/kova-logo-main.svg"
               alt="Kova"
@@ -37,7 +38,6 @@ export function KovaFooter({ vendor }: KovaFooterProps = {}) {
               height={11}
               loading="lazy"
             />
-            <span>Powered by Kova</span>
           </div>
         </div>
       </div>
