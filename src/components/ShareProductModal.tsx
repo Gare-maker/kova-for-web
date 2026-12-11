@@ -1,15 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import {
-  X,
-  Copy,
-  Check,
-  Camera,
-  Share2,
-  MessageSquare,
-  Link2,
-} from "lucide-react";
+import { X, Copy, Check, MessageSquare, Link2 } from "lucide-react";
 import type { Product, Vendor } from "@/lib/types";
 import { formatBusinessName, formatListingTitle, formatNaira } from "@/lib/format";
 import { buildProductCanonicalUrl } from "@/lib/deepLink";
@@ -18,15 +10,12 @@ import {
   shareCapturedProductOnWhatsApp,
   WHATSAPP_SHARE_MESSAGE,
 } from "@/lib/captureProductSnapshot";
-import { getListingDisplayCategory, isAgentProfile } from "@/lib/categories";
-import type { SavedCaptureState } from "./CaptureFeedbackModal";
 
 interface ShareProductModalProps {
   open: boolean;
   onClose: () => void;
   product: Product;
   vendor: Vendor;
-  onCaptured?: (saved: SavedCaptureState) => void;
 }
 
 export function ShareProductModal({
@@ -34,15 +23,12 @@ export function ShareProductModal({
   onClose,
   product,
   vendor,
-  onCaptured,
 }: ShareProductModalProps) {
   const [productUrl, setProductUrl] = useState(() =>
     buildProductCanonicalUrl(product.id)
   );
-  const [copiedType, setCopiedType] = useState<"link" | "details" | null>(null);
-  const [capturing, setCapturing] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [sharingWhatsApp, setSharingWhatsApp] = useState(false);
-  const [capturedDone, setCapturedDone] = useState(false);
 
   const displayTitle = formatListingTitle(product);
   const vendorHandle = formatBusinessName(vendor.fullName);
@@ -55,62 +41,25 @@ export function ShareProductModal({
   useEffect(() => {
     if (!open) return;
     setProductUrl(buildProductCanonicalUrl(product.id));
-    setCopiedType(null);
-    setCapturedDone(false);
+    setCopied(false);
   }, [open, product.id]);
 
   if (!open) return null;
 
-  const vendorShareSummary = [
-    `Hello ${vendorHandle}, I'm interested in this listing on Kova:`,
-    `• Item: ${displayTitle}`,
-    `• Price: ${priceLabel}`,
-    `• Link: ${productUrl}`,
-  ].join("\n");
-
-  const copyText = async (value: string, type: "link" | "details") => {
+  const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(value);
-      setCopiedType(type);
-      setTimeout(() => setCopiedType(null), 2200);
+      await navigator.clipboard.writeText(productUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
     } catch {
       const textarea = document.createElement("textarea");
-      textarea.value = value;
+      textarea.value = productUrl;
       document.body.appendChild(textarea);
       textarea.select();
       document.execCommand("copy");
       document.body.removeChild(textarea);
-      setCopiedType(type);
-      setTimeout(() => setCopiedType(null), 2200);
-    }
-  };
-
-  const handleCaptureSnapshot = async () => {
-    setCapturing(true);
-    try {
-      const result = await captureProductSnapshot({
-        product,
-        vendor,
-        productUrl,
-      });
-      if (result.ok && result.dataUrl && result.fileName) {
-        setCapturedDone(true);
-        onCaptured?.({
-          dataUrl: result.dataUrl,
-          fileName: result.fileName,
-          capturedMediaSrc: result.capturedMediaSrc,
-          product,
-          vendor,
-          displayCategory: getListingDisplayCategory(
-            product,
-            isAgentProfile(vendor)
-          ),
-          productUrl,
-        });
-        setTimeout(() => setCapturedDone(false), 2600);
-      }
-    } finally {
-      setCapturing(false);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
     }
   };
 
@@ -133,28 +82,12 @@ export function ShareProductModal({
     }
   };
 
-  const handleNativeShare = async () => {
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share({
-          title: `${displayTitle} · ${vendorHandle}`,
-          text: `${displayTitle} (${priceLabel}) from ${vendorHandle}`,
-          url: productUrl,
-        });
-        return;
-      } catch {
-        // User dismissed native sheet
-      }
-    }
-    await copyText(productUrl, "link");
-  };
-
   return (
     <div
-      className="kova-modal-backdrop"
+      className="kova-modal-backdrop kova-modal-backdrop--share"
       role="dialog"
       aria-modal="true"
-      aria-label="Share or capture product details"
+      aria-label="Share product details"
       onClick={onClose}
     >
       <div
@@ -165,7 +98,7 @@ export function ShareProductModal({
           <div>
             <h2 className="kova-share-modal__title">Share Product Details</h2>
             <p className="kova-share-modal__sub">
-              Send this exact product reference or snapshot to {vendorHandle}
+              Copy the product link or share via WhatsApp
             </p>
           </div>
           <button
@@ -208,9 +141,9 @@ export function ShareProductModal({
           <button
             type="button"
             className="kova-share-copy-pill"
-            onClick={() => copyText(productUrl, "link")}
+            onClick={copyLink}
           >
-            {copiedType === "link" ? (
+            {copied ? (
               <>
                 <Check size={13} />
                 <span>Copied</span>
@@ -224,60 +157,20 @@ export function ShareProductModal({
           </button>
         </div>
 
-        {/* Share & Capture Action Grid */}
+        {/* Full-Width Solid Green WhatsApp Share Button */}
         <div className="kova-share-actions">
           <button
             type="button"
-            className="kova-share-action-btn"
-            onClick={handleCaptureSnapshot}
-            disabled={capturing}
+            onClick={handleShareWhatsApp}
+            disabled={sharingWhatsApp}
+            className="ref-make-payment-btn ref-make-payment-btn--compact kova-share-whatsapp-btn"
+            data-whatsapp-message={WHATSAPP_SHARE_MESSAGE}
           >
-            {capturedDone ? <Check size={16} /> : <Camera size={16} />}
+            <MessageSquare size={16} aria-hidden="true" />
             <span>
-              {capturing
-                ? "Capturing..."
-                : capturedDone
-                ? "Details Captured"
-                : "Capture Details"}
+              {sharingWhatsApp ? "Opening WhatsApp..." : "Share via WhatsApp"}
             </span>
           </button>
-
-          <button
-            type="button"
-            className="kova-share-action-btn"
-            onClick={() => copyText(vendorShareSummary, "details")}
-          >
-            {copiedType === "details" ? <Check size={16} /> : <Copy size={16} />}
-            <span>
-              {copiedType === "details"
-                ? "Product Reference Copied"
-                : "Copy Product Details for Vendor"}
-            </span>
-          </button>
-
-          <div className="kova-share-actions__row">
-            <button
-              type="button"
-              onClick={handleShareWhatsApp}
-              disabled={sharingWhatsApp}
-              className="kova-share-action-btn"
-              data-whatsapp-message={WHATSAPP_SHARE_MESSAGE}
-            >
-              <MessageSquare size={15} />
-              <span>
-                {sharingWhatsApp ? "Opening WhatsApp..." : "Share via WhatsApp"}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              className="kova-share-action-btn"
-              onClick={handleNativeShare}
-            >
-              <Share2 size={15} />
-              <span>More Options</span>
-            </button>
-          </div>
         </div>
       </div>
     </div>

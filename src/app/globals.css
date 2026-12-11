@@ -3553,31 +3553,28 @@ select {
   flex-direction: column;
   gap: 0.55rem;
 }
-.kova-share-actions__row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.55rem;
+.kova-share-whatsapp-btn {
+  width: 100%;
+  background: var(--brand);
+  color: #ffffff;
 }
-.kova-share-action-btn {
-  min-height: 42px;
-  padding: 0.55rem 0.8rem;
-  border-radius: 12px;
-  border: 1px solid var(--line-strong);
-  background: #ffffff;
-  color: var(--ink-strong);
-  font-size: 0.81rem;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.42rem;
-  cursor: pointer;
-  text-decoration: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.kova-share-action-btn:hover:not(:disabled) {
-  background: #f3f4f6;
-  border-color: var(--ink-strong);
+@media (max-width: 640px) {
+  .kova-modal-backdrop--share {
+    padding: 1rem 0 0;
+    align-items: flex-end;
+  }
+  .kova-modal-backdrop--share .kova-share-modal {
+    width: 100%;
+    max-width: 100%;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    border-inline: none;
+    border-bottom: none;
+    padding: 1.15rem 1rem calc(1.15rem + env(safe-area-inset-bottom, 0px));
+  }
+  .kova-share-whatsapp-btn {
+    width: 100%;
+  }
 }
 
 /* Kova App Download, Deferred Deep-Link & Auth Handoff Page (/app/continue) */

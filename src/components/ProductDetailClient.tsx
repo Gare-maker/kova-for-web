@@ -375,10 +375,6 @@ export function ProductDetailClient({
         onClose={() => setShareOpen(false)}
         product={product}
         vendor={vendor}
-        onCaptured={(saved) => {
-          setShareOpen(false);
-          setSavedCapture(saved);
-        }}
       />
 
       <CaptureFeedback
